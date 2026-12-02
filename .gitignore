@@ -1,0 +1,16 @@
+# Kaggle data - not open licenses, download it yourself (see README)
+data/raw/stroke/*.csv
+data/raw/cardio/*.csv
+data/processed/stroke_clean.csv
+data/processed/cardio_clean.csv
+
+# intermediate results that notebooks 02-04 hand to notebook 05
+reports/results/
+
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.pyc
+.venv/
+venv/
+.DS_Store
