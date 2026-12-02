@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#000000"/><g transform="translate(10 12) scale(0.8)"><g transform="scale(1.0)"><path d="M50 86 C22 66 8 50 8 33 C8 19 19 10 31 10 C40 10 46 15 50 22 C54 15 60 10 69 10 C81 10 92 19 92 33 C92 50 78 66 50 86 Z" fill="none" stroke="#39FF88" stroke-width="6" stroke-linejoin="round" opacity="0.35"/><path d="M2 48 L28 48 L34 40 L40 48 L44 48 L50 20 L57 70 L62 48 L70 48 L75 42 L80 48 L98 48" fill="none" stroke="#39FF88" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="50" cy="20" r="5" fill="#FF3B3B"/></g></g></svg>">
+<title>Cardiovascular Risk Suite</title>
+<meta name="description" content="Three calibrated risk models (heart disease, stroke, CVD) built step by step, with SHAP explanations running in the browser.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #000000; --surface: #0A0F0C; --surface-2: #101814; --line: #1C2E24; --line-2: #2A4636;
+    --ink: #FFFFFF; --text: #B8C4BC; --muted: #8A988F; --faint: #5E6B63;
+    --high: #FF3B3B; --med: #FFE14D; --low: #39FF88; --accent: #4FD1FF;
+    --sick: #FFA51F; --well: #39FF88;
+    --high-bg: rgba(255,59,59,.14); --med-bg: rgba(255,225,77,.14); --low-bg: rgba(57,255,136,.14); --accent-bg: rgba(79,209,255,.14);
+    --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --body: "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    --r: 16px; --r-sm: 9px;
+    --t-micro: 140ms; --t-small: 220ms; --t-card: 320ms; --t-value: 650ms;
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: var(--body); color: var(--ink); background: var(--bg); font-size: 15px; line-height: 1.5;
+         -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; overflow-x: hidden; }
+  body.dive { overflow: hidden; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hl { color: var(--high); }
+
+  /* background: faint monitor traces, a cursor light and grain */
+  #wall, #c-beat { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #wall { z-index: 0; } #c-beat { z-index: 2; }
+  .light { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+           background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 40%), rgba(57,255,136,.06), transparent 60%),
+                       radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.6) 100%); }
+  .grain { position: fixed; inset: -50%; z-index: 1; pointer-events: none; opacity: .045; animation: grain 1.2s steps(6) infinite;
+           background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  @keyframes grain { 0% { transform: translate(0, 0); } 33% { transform: translate(-3%, 2%); } 66% { transform: translate(2%, -3%); } 100% { transform: translate(0, 0); } }
+
+  /* top bar */
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 25; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 4vw; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+  .pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--high); animation: beat 1.6s var(--ease-out) infinite; }
+  @keyframes beat { 0% { box-shadow: 0 0 0 0 rgba(255,59,59,.55); } 70% { box-shadow: 0 0 0 10px rgba(255,59,59,0); } 100% { box-shadow: 0 0 0 0 rgba(255,59,59,0); } }
+  .brand .short { display: none; }
+  .seg { display: inline-flex; padding: 3px; background: rgba(10,15,12,.8); border: 1px solid var(--line); border-radius: 999px; position: relative; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { position: relative; z-index: 1; font: inherit; font-size: 13px; min-height: 36px; padding: 0 14px; border: 0; background: transparent; color: var(--muted); border-radius: 999px; cursor: pointer; transition: color var(--t-small); white-space: nowrap; }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { color: var(--bg); }
+  .seg .slide { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: var(--ink); transition: transform var(--t-card) var(--ease-out), width var(--t-card) var(--ease-out); }
+
+  /* depth indicator on the left */
+  .rail { position: fixed; left: 2.2vw; top: 50%; transform: translateY(-50%); z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .rail::before { content: ""; position: absolute; top: 20px; bottom: 20px; left: 50%; width: 1px; background: var(--line); }
+  .rail button { position: relative; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--faint); font: inherit; font-family: var(--display); font-size: 12px; font-weight: 600; }
+  .rail button i { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; font-style: normal; transition: background var(--t-small), color var(--t-small), border-color var(--t-small), transform var(--t-small) var(--ease-out); }
+  .rail button:hover i { border-color: var(--line-2); color: var(--ink); }
+  .rail button.done i { border-color: #1E3A2A; color: var(--low); }
+  .rail button.on i { background: var(--low); border-color: var(--low); color: var(--bg); transform: scale(1.12); box-shadow: 0 0 16px rgba(57,255,136,.55); }
+  .rail button span { position: absolute; left: 46px; white-space: nowrap; font-family: var(--body); font-weight: 500; font-size: 12px; color: var(--ink); opacity: 0; transform: translateX(-4px); transition: opacity var(--t-small), transform var(--t-small) var(--ease-out); pointer-events: none; }
+  .rail button:hover span, .rail button:focus-visible span { opacity: 1; transform: none; }
+
+  /* the stage: one screen per step, the camera dives through them */
+  #stage { position: fixed; inset: 0; z-index: 3; }
+  .step { position: absolute; inset: 0; visibility: hidden; will-change: transform, opacity; transform-origin: var(--ox, 50%) var(--oy, 62%); }
+  .step.live { visibility: visible; }
+  /* every step is drawn on the same 1240 x 600 canvas and scaled to the screen, so nothing gets cut off */
+  .step .in { position: absolute; left: var(--cx, 50%); top: var(--cy, 50%); width: 1240px; height: 600px; transform: translate(-50%, -50%) scale(var(--fit, 1));
+              display: flex; flex-direction: column; gap: 16px; }
+  .kicker { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .kicker b { font-family: var(--display); color: var(--low); font-weight: 600; letter-spacing: .08em; }
+  .kicker::after { content: ""; width: 48px; height: 1px; background: var(--line); }
+  h2 { font-family: var(--display); font-weight: 600; font-size: 40px; line-height: 1.05; letter-spacing: -.03em; margin: 10px 0 6px; }
+  .lead { color: var(--text); font-size: 15px; max-width: 70ch; margin: 0; }
+  .shead { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+  .shead::before { content: attr(data-n); position: absolute; z-index: -1; right: 0; top: -22px; font-family: var(--display); font-weight: 700; font-size: 150px; line-height: 1;
+                   letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1px rgba(57,255,136,.16); pointer-events: none; }
+  .sgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 18px; }
+  .glass { background: rgba(10,15,12,.86); border: 1px solid var(--line); border-radius: var(--r); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .viz { position: relative; min-height: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .side { min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+  .side .result { order: -1; }
+  .scroll { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .btn { font: inherit; font-weight: 500; font-size: 13px; min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); color: var(--ink);
+         background: transparent; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; transition: background var(--t-micro), border-color var(--t-micro), transform var(--t-micro) var(--ease-out); }
+  .btn:hover { background: var(--surface-2); border-color: var(--line-2); }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .btn.on, .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn.primary:hover { background: #E6FFF0; }
+  .btn .arr { transition: transform var(--t-small) var(--ease-out); }
+  .btn.primary:hover .arr { transform: translateY(3px); }
+
+  /* code and result boxes */
+  .code { flex: 1; min-height: 0; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .code pre { flex: 1; min-height: 0; }
+  .code .cap { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .code .cap b { color: var(--muted); font-weight: 500; letter-spacing: .04em; text-transform: none; font-family: var(--mono); font-size: 11.5px; }
+  pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.65; color: var(--text); white-space: pre; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  pre .k { color: var(--accent); } pre .s { color: var(--med); } pre .c { color: var(--faint); font-style: italic; } pre .n { color: var(--low); } pre .f { color: var(--ink); }
+  .result { padding: 14px 16px; border-left: 2px solid var(--low); background: linear-gradient(90deg, rgba(57,255,136,.07), rgba(10,15,12,.86) 40%); }
+  .result .cap { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin-bottom: 4px; }
+  .result p { margin: 0; font-size: 14px; color: var(--text); }
+  .result b { color: var(--ink); }
+
+  /* start screen */
+  .s0 .in { justify-content: center; align-items: center; text-align: center; gap: 0; }
+  .eyebrow { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--display); font-weight: 700; font-size: 84px; line-height: .98; letter-spacing: -.045em; margin: 16px auto 16px; max-width: none; text-shadow: 0 6px 40px rgba(0,0,0,.85); }
+  h1 .line { display: block; }
+  .s0 .lead { margin: 0 auto; font-size: 18px; max-width: 66ch; text-shadow: 0 2px 18px #000; }
+  .s0 .gap { height: 150px; flex: none; }
+  .chips { display: flex; gap: 10px; justify-content: center; margin-top: 22px; }
+  .chip { font: inherit; font-size: 13px; display: inline-flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line);
+          background: rgba(10,15,12,.8); color: var(--muted); cursor: pointer; transition: border-color var(--t-micro), color var(--t-micro), background var(--t-micro); }
+  .chip b { font-family: var(--display); font-size: 15px; color: var(--ink); }
+  .chip:hover { border-color: var(--line-2); color: var(--text); }
+  .chip.on { border-color: var(--low); color: var(--ink); background: rgba(57,255,136,.08); box-shadow: 0 0 20px rgba(57,255,136,.18); }
+  .s0 .warn-line { margin-top: 18px; font-size: 12px; color: var(--faint); }
+
+  /* step 1 */
+  .bigs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .big { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(0,0,0,.35); }
+  .big b { display: block; font-family: var(--display); font-size: 34px; font-weight: 600; letter-spacing: -.03em; line-height: 1.05; }
+  .big span { font-size: 12px; color: var(--muted); }
+  .sub { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin: 4px 0 2px; display: flex; justify-content: space-between; gap: 10px; }
+  .sub em { font-style: normal; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .hbars { display: grid; gap: 6px; }
+  .hbar { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 12.5px; }
+  .hbar.wide { grid-template-columns: minmax(150px, 270px) minmax(0, 1fr) 64px; }
+  .hbar .lbl { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hbar .track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .hbar .track i { display: block; height: 100%; border-radius: 999px; background: var(--c, var(--accent)); width: var(--w, 0); transition: width var(--t-value) var(--ease-out); }
+  .hbar .num { text-align: right; color: var(--ink); font-weight: 600; }
+  .hbar.dim .lbl, .hbar.dim .num { color: var(--faint); }
+  .hbar.best .lbl { color: var(--ink); font-weight: 600; }
+  .balance { display: flex; height: 34px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); }
+  .balance div { display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: var(--bg); white-space: nowrap; overflow: hidden; transition: flex-basis var(--t-value) var(--ease-out); }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+  /* step 2 */
+  .rates { flex: 1; min-height: 0; position: relative; }
+  .seg.feat { align-self: flex-start; flex: none; }
+  .seg.feat button { padding: 0 10px; font-size: 12.5px; }
+  .rates svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* step 3 */
+  .pane { display: none; min-height: 0; flex: 1; } .pane.on { display: flex; flex-direction: column; gap: 12px; animation: rise 300ms var(--ease-out); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .try { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: 14px; min-height: 0; flex: 1; }
+  form { display: flex; flex-direction: column; min-height: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(0,0,0,.3); }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .presets .btn { justify-content: center; padding: 0 6px; font-size: 12px; min-height: 36px; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .tabs button { font: inherit; font-size: 12px; min-height: 32px; padding: 0 10px; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 999px; cursor: pointer; }
+  .tabs button small { color: var(--faint); margin-left: 4px; }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button.on { color: var(--ink); background: var(--surface-2); border-color: #22392C; }
+  .fields { overflow-y: auto; min-height: 0; flex: 1; padding: 4px 2px 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  fieldset { border: 0; margin: 0; padding: 0; display: none; }
+  fieldset.on { display: grid; gap: 2px; animation: rise 300ms var(--ease-out); }
+  legend { display: none; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); min-height: 38px; }
+  .row input[type=number], .row select { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; font-size: 12.5px; background: var(--bg); color: var(--ink); }
+  .row input[type=number]:focus, .row select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  .row input[type=checkbox] { appearance: none; -webkit-appearance: none; justify-self: start; width: 38px; height: 22px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; margin: 0; transition: background var(--t-small); }
+  .row input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform var(--t-small) var(--ease-out), background var(--t-small); }
+  .row input[type=checkbox]:checked { background: var(--accent); }
+  .row input[type=checkbox]:checked::after { transform: translateX(16px); background: #fff; }
+  .caption { font-size: 11.5px; color: var(--faint); margin: 6px 2px 0; }
+  .instruments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-height: 0; align-content: start; overflow: auto; scrollbar-width: none; }
+  .inst { position: relative; padding: 14px 14px 12px; overflow: hidden; }
+  .inst::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--cat, var(--accent)); box-shadow: 0 0 18px var(--cat, var(--accent)); transition: background var(--t-card); }
+  .inst.low { --cat: var(--low); --cat-bg: var(--low-bg); } .inst.medium { --cat: var(--med); --cat-bg: var(--med-bg); } .inst.high { --cat: var(--high); --cat-bg: var(--high-bg); }
+  .inst .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .inst h3 { font-family: var(--display); font-weight: 600; font-size: 14px; margin: 0; }
+  .tag { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 999px; color: var(--cat); background: var(--cat-bg); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+  .dial { position: relative; margin: 8px auto 0; width: 100%; max-width: 190px; }
+  .dial svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .dial .track { stroke: var(--line); }
+  .dial .fill { stroke: var(--cat, var(--accent)); transition: stroke-dashoffset var(--t-value) var(--ease-out), stroke var(--t-card); filter: drop-shadow(0 0 8px var(--cat, var(--accent))); }
+  .dial .ticks line { stroke: #1E3A2A; }
+  .dial .val { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+  .risk { font-family: var(--display); font-size: 38px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+  .risk small { font-size: 16px; color: var(--muted); margin-left: 2px; }
+  .dial .cut { font-size: 10px; color: var(--faint); margin-top: 4px; }
+  .meta { display: none; }
+  .warn { color: var(--med); font-size: 11.5px; margin-top: 6px; }
+  .reasons-head { margin-top: 10px; font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; }
+  .reasons { display: grid; gap: 6px; margin-top: 6px; }
+  .reason { display: grid; grid-template-columns: minmax(0, 1fr) 46px 40px; gap: 6px; align-items: center; font-size: 11.5px; }
+  .reason .lbl { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .reason .bar { position: relative; height: 6px; background: var(--bg); border-radius: 999px; }
+  .reason .bar::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+  .reason .bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; border-radius: 999px; transform-origin: left center; transition: transform var(--t-value) var(--ease-out); }
+  .reason .num { text-align: right; font-weight: 600; }
+  .up { color: var(--high); } .down { color: var(--low); }
+
+  /* step 4 */
+  .linebox { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 14px; flex: 1; min-height: 0; }
+  .monitor { position: relative; min-height: 220px; cursor: ew-resize; touch-action: pan-y; }
+  .monitor canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .controls { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .ctl-label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); display: flex; justify-content: space-between; }
+  .ctl-label b { color: var(--ink); letter-spacing: 0; font-size: 14px; font-family: var(--display); text-transform: none; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #39FF88, #FFA51F); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #39FF88, #FFA51F); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px rgba(255,255,255,.12), 0 0 18px rgba(255,255,255,.4); }
+  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--ink); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(0,0,0,.35); }
+  .stat b { display: block; white-space: nowrap; font-family: var(--display); font-size: 20px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+  .stat span { font-size: 11px; color: var(--muted); }
+  .sick { color: var(--sick); } .well { color: var(--well); }
+  .calib { display: grid; grid-template-columns: minmax(0, 400px) 1fr; gap: 20px; align-items: center; }
+  .calib svg { max-height: 360px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .note-p { font-size: 13px; color: var(--text); margin: 0 0 8px; }
+  h3.small, .pane h3 { font-family: var(--display); font-weight: 600; font-size: 14px; margin: 0 0 8px; }
+  table { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+  th, td { text-align: right; padding: 7px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 500; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+  svg text { font-family: var(--body); }
+  .table-scroll { overflow-x: auto; }
+
+  /* step 5 */
+  .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .node { position: relative; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(0,0,0,.35); }
+  .node b { display: block; font-family: var(--display); font-size: 14px; }
+  .node span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .node code { font-family: var(--mono); font-size: 11px; color: var(--low); }
+  .node:not(:last-child)::after { content: ""; position: absolute; right: -9px; top: 50%; width: 8px; height: 1px; background: var(--line-2); }
+  .outs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .outs .node { border-color: #1E3A2A; }
+  .outs .node::after { display: none; }
+  .pbi { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top; border-radius: var(--r-sm); border: 1px solid var(--line); flex: none; }
+  .credits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; font-size: 12.5px; color: var(--text); }
+  .credits h4 { margin: 0 0 4px; font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: var(--faint); font-weight: 500; }
+  .credits p { margin: 0; line-height: 1.6; }
+  .credits .name { font-family: var(--display); font-size: 22px; color: var(--ink); font-weight: 600; letter-spacing: -.02em; }
+
+  /* when a step arrives: boxes rise in one after another, bars grow */
+  .step.enter .glass { animation: rise 520ms var(--ease-out) both; }
+  .step.enter .sgrid > :nth-child(1) { animation-delay: 60ms; }
+  .step.enter .side > :nth-child(1) { animation-delay: 140ms; }
+  .step.enter .side > :nth-child(2) { animation-delay: 210ms; }
+  .step.enter .hbar .track i { animation: grow 800ms var(--ease-out) both; }
+  .step.enter .hbar:nth-child(2) .track i { animation-delay: 40ms; } .step.enter .hbar:nth-child(3) .track i { animation-delay: 80ms; }
+  .step.enter .hbar:nth-child(4) .track i { animation-delay: 120ms; } .step.enter .hbar:nth-child(5) .track i { animation-delay: 160ms; }
+  .step.enter .hbar:nth-child(n+6) .track i { animation-delay: 200ms; }
+  .step.enter .shead::before { animation: ghost 900ms var(--ease-out) both; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: none; } }
+  .hbar .track i { transform-origin: left center; }
+  @keyframes ghost { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  .rates rect.bar { transform-box: fill-box; transform-origin: 50% 100%; animation: barup 700ms var(--ease-out) both; }
+  @keyframes barup { from { transform: scaleY(0); } to { transform: none; } }
+
+  /* bottom bar */
+  .navbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 16px 4vw 18px calc(2.2vw + 64px); }
+  .counter { font-family: var(--display); font-size: 14px; color: var(--muted); letter-spacing: .02em; }
+  .counter b { color: var(--ink); font-size: 18px; }
+  .hint { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); }
+  .navs { justify-self: end; display: flex; gap: 8px; }
+  .tip { position: fixed; z-index: 50; pointer-events: none; padding: 8px 11px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid #22392C;
+         font-size: 12px; color: var(--muted); opacity: 0; transition: opacity var(--t-micro); white-space: nowrap; left: 0; top: 0; }
+  .tip b { color: var(--ink); } .tip.on { opacity: 1; }
+
+  /* phones and small screens: no camera, the steps stack and the page scrolls */
+  html.stack body.dive { overflow: auto; }
+  html.stack .rail, html.stack .navbar, html.stack .hint { display: none; }
+  html.stack .topbar { position: sticky; background: linear-gradient(rgba(0,0,0,.95), rgba(0,0,0,.75) 80%, transparent); padding: 12px 16px; }
+  html.stack #c-beat { opacity: .35; }
+  html.stack #stage { position: relative; inset: auto; }
+  html.stack .step { position: relative; inset: auto; visibility: visible; transform: none !important; opacity: 1 !important; padding: 36px 16px 48px; }
+  html.stack .step .in { height: auto; }
+  html.stack .s0 .in { min-height: 86svh; }
+  html.stack .sgrid, html.stack .try, html.stack .linebox, html.stack .calib, html.stack .two { grid-template-columns: minmax(0, 1fr); }
+  html.stack .step, html.stack .step .in, html.stack .viz, html.stack .side, html.stack .code { min-width: 0; max-width: 100%; }
+  html.stack .bigs, html.stack .flow, html.stack .credits { grid-template-columns: 1fr 1fr; }
+  html.stack .outs { grid-template-columns: 1fr; }
+  html.stack .instruments { grid-template-columns: 1fr; }
+  html.stack .rates { height: 320px; flex: none; }
+  html.stack .monitor { height: 58svh; }
+  html.stack .fields { max-height: 280px; }
+  html.stack .brand .long { display: none; } html.stack .brand .short { display: inline; }
+  html.stack .seg button { padding: 0 10px; }
+  html.stack .step .in { position: relative; left: auto; top: auto; width: auto; height: auto; transform: none; max-width: 1240px; margin: 0 auto; }
+  html.stack .shead { flex-wrap: wrap; } html.stack .shead::before { font-size: 110px; top: -30px; right: 0; left: auto; }
+  html.stack h1 { font-size: clamp(40px, 11vw, 80px); } html.stack h2 { font-size: 28px; }
+  html.stack .chips { flex-wrap: wrap; } html.stack .pbi { height: auto; } html.stack .s0 .gap { height: 120px; }
+  html.stack .sgrid { grid-template-columns: minmax(0, 1fr); } html.stack .code pre { max-height: 260px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+    .grain { display: none; }
+  }
+</style>
+</head>
+<body class="dive">
+<canvas id="wall" aria-hidden="true"></canvas>
+<div class="light" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<canvas id="c-beat" aria-hidden="true"></canvas>
+
+<div class="topbar">
+  <div class="brand"><span class="pulse" aria-hidden="true"></span><span class="long">Cardiovascular Risk Suite</span><span class="short">CV Risk Suite</span></div>
+  <div class="seg" id="ds" role="group" aria-label="Dataset"><span class="slide" aria-hidden="true"></span><button type="button" data-ds="heart" class="on">Heart</button><button type="button" data-ds="stroke">Stroke</button><button type="button" data-ds="cardio">CVD</button></div>
+</div>
+
+<nav class="rail" id="rail" aria-label="Steps"></nav>
+
+<main id="stage">
+  <section class="step s0" data-step="0" aria-label="Start">
+    <div class="in">
+      <div class="eyebrow">Cardiovascular Risk Suite · 3 datasets · 3 models</div>
+      <h1 id="s-title"></h1>
+      <p class="lead" id="s-sub"></p>
+      <div class="chips" id="chips" role="group" aria-label="Dataset"></div>
+      <div class="gap" aria-hidden="true"></div>
+      <button type="button" class="btn primary" data-go="1">Go deeper <span class="arr">↓</span></button>
+      <div class="warn-line">Not medical advice. A project on old public datasets.</div>
+    </div>
+  </section>
+
+  <section class="step s1" data-step="1" aria-label="Step 1: The data">
+    <div class="in">
+      <div class="shead" data-n="01"><div><span class="kicker"><b>Step 1</b> The data</span><h2 id="h1-title">What I started with</h2>
+        <p class="lead" id="l1"></p></div></div>
+      <div class="sgrid">
+        <div class="viz glass scroll" id="v1"></div>
+        <div class="side"><div class="code glass" id="c1"></div><div class="result glass" id="r1"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step s2" data-step="2" aria-label="Step 2: Patterns">
+    <div class="in">
+      <div class="shead" data-n="02"><div><span class="kicker"><b>Step 2</b> Patterns</span><h2>Who gets sick more often?</h2>
+        <p class="lead" id="l2"></p></div></div>
+      <div class="sgrid">
+        <div class="viz glass"><div class="seg feat" id="feat" role="group" aria-label="Feature"></div><div class="rates" id="v2"></div></div>
+        <div class="side"><div class="code glass" id="c2"></div><div class="result glass" id="r2"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step s3" data-step="3" aria-label="Step 3: The models">
+    <div class="in">
+      <div class="shead" data-n="03"><div><span class="kicker"><b>Step 3</b> The models</span><h2>Five models, one winner per dataset</h2>
+        <p class="lead" id="l3"></p></div>
+        <div class="seg" id="tab3" role="tablist" aria-label="View"><span class="slide" aria-hidden="true"></span><button type="button" class="on" data-p="0">Compare models</button><button type="button" data-p="1">Try a patient</button></div></div>
+      <div class="sgrid">
+        <div class="viz glass">
+          <div class="pane on" id="p3a"><div class="sub">Cross-validated Brier score <em>lower is better · 5 folds on training data</em></div><div class="hbars" id="v3"></div>
+            <div class="sub" style="margin-top:10px">ROC-AUC <em>higher is better</em></div><div class="hbars" id="v3b"></div></div>
+          <div class="pane" id="p3b"><div class="try">
+            <form id="form" onsubmit="return false">
+              <div class="presets" role="group" aria-label="Examples">
+                <button type="button" class="btn" data-preset="low">Lower-risk example</button>
+                <button type="button" class="btn" data-preset="high">Higher-risk example</button>
+              </div>
+              <div class="tabs" id="ftabs" role="tablist" aria-label="Form sections"></div>
+              <div class="fields">
+                <fieldset class="on" data-tab="Patient" data-sub="all"><legend>Patient</legend>
+                  <div class="row"><label for="age">Age (years)</label><input type="number" id="age" min="1" max="100" step="1"></div>
+                  <div class="row"><label for="sex">Sex</label><select id="sex"><option value="M">Male</option><option value="F">Female</option></select></div>
+                </fieldset>
+                <fieldset data-tab="Check-up" data-sub="CVD"><legend>Check-up values</legend>
+                  <div class="row"><label for="height">Height (cm)</label><input type="number" id="height" step="1"></div>
+                  <div class="row"><label for="weight">Weight (kg)</label><input type="number" id="weight" step="1"></div>
+                  <div class="row"><label for="ap_hi">Systolic BP (mmHg)</label><input type="number" id="ap_hi" step="1"></div>
+                  <div class="row"><label for="ap_lo">Diastolic BP (mmHg)</label><input type="number" id="ap_lo" step="1"></div>
+                  <div class="row"><label for="cholesterol">Cholesterol</label><select id="cholesterol"><option value="1">normal</option><option value="2">above normal</option><option value="3">well above</option></select></div>
+                  <div class="row"><label for="gluc">Glucose</label><select id="gluc"><option value="1">normal</option><option value="2">above normal</option><option value="3">well above</option></select></div>
+                  <div class="row"><label for="smoke">Smokes</label><input type="checkbox" id="smoke"></div>
+                  <div class="row"><label for="alco">Drinks alcohol</label><input type="checkbox" id="alco"></div>
+                  <div class="row"><label for="active">Physically active</label><input type="checkbox" id="active"></div>
+                </fieldset>
+                <fieldset data-tab="History" data-sub="stroke"><legend>History</legend>
+                  <div class="row"><label for="hypertension">Hypertension</label><input type="checkbox" id="hypertension"></div>
+                  <div class="row"><label for="heart_disease">Heart disease</label><input type="checkbox" id="heart_disease"></div>
+                  <div class="row"><label for="ever_married">Ever married</label><input type="checkbox" id="ever_married"></div>
+                  <div class="row"><label for="work_type">Work type</label><select id="work_type">
+                    <option>Private</option><option>Self-employed</option><option value="Govt_job">Government job</option>
+                    <option value="children">Child</option><option value="Never_worked">Never worked</option></select></div>
+                  <div class="row"><label for="urban">Lives in a city</label><input type="checkbox" id="urban"></div>
+                  <div class="row"><label for="avg_glucose_level">Avg glucose (mg/dl)</label><input type="number" id="avg_glucose_level" step="1"></div>
+                  <div class="row"><label for="smoking_status">Smoking</label><select id="smoking_status">
+                    <option>never smoked</option><option>formerly smoked</option><option>smokes</option><option>Unknown</option></select></div>
+                </fieldset>
+                <fieldset data-tab="Exercise test" data-sub="heart"><legend>Exercise test</legend>
+                  <div class="row"><label for="ChestPainType">Chest pain type</label><select id="ChestPainType">
+                    <option value="TA">typical angina</option><option value="ATA">atypical angina</option>
+                    <option value="NAP">non-anginal pain</option><option value="ASY">none (asymptomatic)</option></select></div>
+                  <div class="row"><label for="RestingBP">Resting BP (mmHg)</label><input type="number" id="RestingBP" step="1"></div>
+                  <div class="row"><label for="Cholesterol">Cholesterol (mg/dl)</label><input type="number" id="Cholesterol" step="1"></div>
+                  <div class="row"><label for="FastingBS">Fasting sugar &gt; 120</label><input type="checkbox" id="FastingBS"></div>
+                  <div class="row"><label for="MaxHR">Max heart rate</label><input type="number" id="MaxHR" step="1"></div>
+                  <div class="row"><label for="ExerciseAngina">Chest pain on exercise</label><input type="checkbox" id="ExerciseAngina"></div>
+                  <div class="row"><label for="Oldpeak">ST depression (mm)</label><input type="number" id="Oldpeak" step="0.1"></div>
+                  <div class="row"><label for="ST_Slope">ST slope</label><select id="ST_Slope"><option>Up</option><option>Flat</option><option>Down</option></select></div>
+                </fieldset>
+              </div>
+              <p class="caption">Empty number = unknown, the model uses the training median.</p>
+            </form>
+            <div class="instruments" id="cards" aria-live="polite"></div>
+          </div></div>
+        </div>
+        <div class="side"><div class="code glass" id="c3"></div><div class="result glass" id="r3"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step s4" data-step="4" aria-label="Step 4: The line">
+    <div class="in">
+      <div class="shead" data-n="04"><div><span class="kicker"><b>Step 4</b> The line</span><h2>Where to draw the screening line</h2>
+        <p class="lead" id="l4"></p></div>
+        <div class="seg" id="tab4" role="tablist" aria-label="View"><span class="slide" aria-hidden="true"></span><button type="button" class="on" data-p="0">Screening line</button><button type="button" data-p="1">Calibration</button><button type="button" data-p="2">Fairness</button><button type="button" data-p="3">Why</button></div></div>
+      <div class="sgrid">
+        <div class="viz glass">
+          <div class="pane on" id="p4a"><div class="linebox">
+            <div class="monitor" id="monitor"><canvas id="c-line" role="img" aria-label="Predicted risk of the test patients, split by outcome, with the screening line"></canvas></div>
+            <div class="controls">
+              <div><label class="ctl-label" for="thr">Screening line <b id="thr-val"></b></label><input type="range" id="thr" min="0" max="100" step="0.5"></div>
+              <button type="button" class="btn" id="thr-reset">Back to the model's line</button>
+              <div class="stats">
+                <div class="stat"><b id="st-caught" class="sick"></b><span>sick caught</span></div>
+                <div class="stat"><b id="st-missed" class="hl"></b><span>sick missed</span></div>
+                <div class="stat"><b id="st-flag"></b><span>all flagged</span></div>
+                <div class="stat"><b id="st-false" class="well"></b><span>healthy flagged</span></div>
+              </div>
+            </div>
+          </div></div>
+          <div class="pane scroll" id="p4b"></div>
+          <div class="pane scroll" id="p4c"></div>
+          <div class="pane scroll" id="p4d"><div class="sub">Mean |SHAP| on test patients <em>log-odds · how much each feature moves the risk</em></div><div class="hbars" id="v4d"></div></div>
+        </div>
+        <div class="side"><div class="code glass" id="c4"></div><div class="result glass" id="r4"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step s5" data-step="5" aria-label="Step 5: How it's built">
+    <div class="in">
+      <div class="shead" data-n="05"><div><span class="kicker"><b>Step 5</b> How it's built</span><h2>From five notebooks to a page, an API and Power BI</h2>
+        <p class="lead" id="l5"></p></div></div>
+      <div class="sgrid">
+        <div class="viz glass scroll">
+          <div class="sub">The pipeline</div>
+          <div class="flow">
+            <div class="node"><b>Raw data</b><span>3 public datasets</span><code>data/raw/</code></div>
+            <div class="node"><b>Notebooks</b><span>01 data, 02-04 models, 05 comparison</span><code>notebooks/</code></div>
+            <div class="node"><b>Code</b><span id="n-src">reusable modules</span><code>src/</code></div>
+            <div class="node"><b>Models</b><span>3 calibrated models</span><code>models/*.joblib</code></div>
+          </div>
+          <div class="outs">
+            <div class="node"><b>This page</b><span>model and SHAP run in your browser</span><code>docs/index.html</code></div>
+            <div class="node"><b>REST API</b><span>FastAPI + Dockerfile</span><code>api/main.py</code></div>
+            <div class="node"><b>Power BI</b><span>5 pages, dark green theme</span><code>powerbi/</code></div>
+          </div>
+          <div class="sub" style="margin-top:6px">Power BI report <em>same data and numbers</em></div>
+          <img class="pbi" src="powerbi_overview.jpg" alt="Power BI overview page of the Cardiovascular Risk Suite report" loading="lazy">
+          <div class="credits" style="margin-top:8px">
+            <div><h4>A project by</h4><p class="name">Jeel Lathiya</p><p><a href="https://github.com/JeelLathiya/cardiovascular-risk-suite">GitHub repo</a></p></div>
+            <div><h4>Data</h4><p><a href="https://archive.ics.uci.edu/dataset/45/heart+disease">UCI Heart Disease</a> (CC BY 4.0)<br>
+              <a href="https://www.kaggle.com/datasets/fedesoriano/stroke-prediction-dataset">Stroke Prediction</a> (fedesoriano)<br>
+              <a href="https://www.kaggle.com/datasets/sulianova/cardiovascular-disease-dataset">Cardiovascular Disease</a> (S. Ulianova)</p></div>
+            <div><h4>Models</h4><p id="credit-models"></p></div>
+            <div><h4>Not medical advice</h4><p>Old public datasets with known problems, never validated in a clinic.</p></div>
+          </div>
+        </div>
+        <div class="side"><div class="code glass" id="c5"></div><div class="result glass" id="r5"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="navbar">
+  <div class="counter" id="counter"></div>
+  <div class="hint" id="hint">scroll, ↓ or click to go deeper</div>
+  <div class="navs"><button type="button" class="btn" id="prev" aria-label="Back one step">↑ Back</button><button type="button" class="btn primary" id="next">Go deeper <span class="arr">↓</span></button></div>
+</div>
+<div class="tip" id="tip" role="status"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const DATA_META = /*__META__*/null;
+const NAMES = { heart: "Heart disease", stroke: "Stroke", cardio: "Cardiovascular disease (CVD)" };
+const SHORT = { heart: "Heart disease", stroke: "Stroke", cardio: "CVD" };
+const ABOUT = {
+  heart: "Trained on patients already referred for a heart test (UCI, 4 hospitals, 1980s).",
+  stroke: "Trained on a general hospital dataset with 4.9% strokes. Most of the signal is age.",
+  cardio: "Trained on routine check-ups of people aged 30-65.",
+};
+const PRESETS = {
+  low: { age: 42, sex: "F", height: 165, weight: 62, ap_hi: 115, ap_lo: 75, cholesterol: "1", gluc: "1", smoke: false, alco: false, active: true,
+         hypertension: false, heart_disease: false, ever_married: true, work_type: "Private", urban: true, avg_glucose_level: 88,
+         smoking_status: "never smoked", ChestPainType: "ATA", RestingBP: 120, Cholesterol: 200, FastingBS: false, MaxHR: 170,
+         ExerciseAngina: false, Oldpeak: 0, ST_Slope: "Up" },
+  high: { age: 63, sex: "M", height: 172, weight: 92, ap_hi: 155, ap_lo: 95, cholesterol: "3", gluc: "2", smoke: true, alco: false, active: false,
+          hypertension: true, heart_disease: true, ever_married: true, work_type: "Self-employed", urban: false, avg_glucose_level: 195,
+          smoking_status: "smokes", ChestPainType: "ASY", RestingBP: 150, Cholesterol: 270, FastingBS: true, MaxHR: 118,
+          ExerciseAngina: true, Oldpeak: 2.2, ST_Slope: "Flat" },
+};
+const RANGES = { heart: { Age: [28, 77] }, stroke: { age: [0, 82] }, cardio: { age_years: [30, 65] } };
+const MODELS = ["heart", "stroke", "cardio"];
+const CUR = {};
+const REDUCED = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 3) => (v === null || v === undefined || Number.isNaN(v)) ? "-" : Number(v).toFixed(d);
+const pct = v => (v === null || v === undefined) ? "-" : (100 * v).toFixed(v < 0.1 ? 1 : 0) + "%";
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function readForm() {
+  const v = {};
+  for (const el of $("form").querySelectorAll("input, select")) {
+    if (el.type === "checkbox") v[el.id] = el.checked ? 1 : 0;
+    else if (el.type === "number") v[el.id] = el.value === "" ? NaN : parseFloat(el.value);
+    else v[el.id] = el.value;
+  }
+  return v;
+}
+function setForm(p) {
+  for (const [k, val] of Object.entries(p)) { const el = $(k); if (el.type === "checkbox") el.checked = !!val; else el.value = val; }
+}
+
+// raw model inputs for each dataset, same as features.add_features in python
+function rawInputs(name, v) {
+  if (name === "heart") return { Age: v.age, Sex: v.sex, ChestPainType: v.ChestPainType, RestingBP: v.RestingBP,
+    Cholesterol: v.Cholesterol, FastingBS: v.FastingBS, MaxHR: v.MaxHR, ExerciseAngina: v.ExerciseAngina ? "Y" : "N",
+    Oldpeak: v.Oldpeak, ST_Slope: v.ST_Slope, hr_pct_max: v.MaxHR / (220 - v.age) * 100 };
+  if (name === "stroke") return { age: v.age, avg_glucose_level: v.avg_glucose_level, hypertension: v.hypertension,
+    heart_disease: v.heart_disease, gender: v.sex === "M" ? "Male" : "Female", ever_married: v.ever_married ? "Yes" : "No",
+    work_type: v.work_type, Residence_type: v.urban ? "Urban" : "Rural", smoking_status: v.smoking_status };
+  return { age_years: v.age, sex: v.sex, height: v.height, weight: v.weight, bmi: v.weight / Math.pow(v.height / 100, 2),
+    ap_hi: v.ap_hi, ap_lo: v.ap_lo, pulse_pressure: v.ap_hi - v.ap_lo, map: (v.ap_hi + 2 * v.ap_lo) / 3,
+    cholesterol: +v.cholesterol, gluc: +v.gluc, smoke: v.smoke, alco: v.alco, active: v.active };
+}
+
+// ColumnTransformer: median-impute + scale numbers, mode-impute + one-hot categories
+function transform(prep, raw) {
+  const out = [], owner = [];
+  prep.num.forEach((c, i) => {
+    let x = raw[c];
+    if (x === null || x === undefined || !isFinite(x)) x = prep.median[i];
+    out.push((x - prep.mean[i]) / prep.scale[i]); owner.push(c);
+  });
+  for (const c of prep.cat) {
+    let x = raw[c.name];
+    if (x === null || x === undefined || x === "") x = c.fill;
+    c.levels.forEach((lv, j) => { if (j !== c.drop) { out.push(String(x) === lv ? 1 : 0); owner.push(c.name); } });
+  }
+  return { x: out, owner };
+}
+
+// ---- TreeSHAP (path-dependent), same algorithm as src/shap_utils.py ----
+function extend(m, pz, po, pi) {
+  const l = m.length, n = m.map(r => r.slice());
+  n.push([pi, pz, po, l === 0 ? 1 : 0]);
+  for (let i = l - 1; i >= 0; i--) { n[i + 1][3] += po * n[i][3] * (i + 1) / (l + 1); n[i][3] = pz * n[i][3] * (l - i) / (l + 1); }
+  return n;
+}
+function unwind(m, i) {
+  const l = m.length - 1, n = m.map(r => r.slice());
+  let next = n[l][3];
+  const z = n[i][1], o = n[i][2];
+  for (let j = l - 1; j >= 0; j--) {
+    if (o !== 0) { const t = n[j][3]; n[j][3] = next * (l + 1) / ((j + 1) * o); next = t - n[j][3] * z * (l - j) / (l + 1); }
+    else n[j][3] = n[j][3] * (l + 1) / (z * (l - j));
+  }
+  for (let j = i; j < l; j++) { n[j][0] = n[j + 1][0]; n[j][1] = n[j + 1][1]; n[j][2] = n[j + 1][2]; }
+  return n.slice(0, l);
+}
+function goLeft(t, node, x, f32) {
+  let v = x[t.f[node]];
+  if (Number.isNaN(v)) return t.m[node] === 1;
+  if (f32) v = Math.fround(v);
+  return v <= t.t[node];
+}
+function treeShap(t, x, phi, f32) {
+  (function recurse(j, m, pz, po, pi) {
+    m = extend(m, pz, po, pi);
+    if (t.leaf[j]) {
+      for (let i = 1; i < m.length; i++) {
+        const w = unwind(m, i).reduce((s, r) => s + r[3], 0);
+        phi[m[i][0]] += w * (m[i][2] - m[i][1]) * t.v[j];
+      }
+      return;
+    }
+    const d = t.f[j], left = goLeft(t, j, x, f32);
+    const hot = left ? t.l[j] : t.r[j], cold = left ? t.r[j] : t.l[j];
+    let iz = 1, io = 1;
+    for (let k = 1; k < m.length; k++) if (m[k][0] === d) { iz = m[k][1]; io = m[k][2]; m = unwind(m, k); break; }
+    recurse(hot, m, iz * t.c[hot] / t.c[j], io, d);
+    recurse(cold, m, iz * t.c[cold] / t.c[j], 0, d);
+  })(0, [], 1, 1, -1);
+}
+function treeValue(t, x, f32) { let j = 0; while (!t.leaf[j]) j = goLeft(t, j, x, f32) ? t.l[j] : t.r[j]; return t.v[j]; }
+
+function calibrate(model, f) {
+  const cal = model.calibration;
+  if (cal.method === "sigmoid") return 1 / (1 + Math.exp(cal.a * f + cal.b));
+  if (cal.method === "isotonic") {
+    const xs = cal.x, ys = cal.y;
+    if (f <= xs[0]) return ys[0];
+    if (f >= xs[xs.length - 1]) return ys[ys.length - 1];
+    let lo = 0, hi = xs.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (xs[mid] <= f) lo = mid; else hi = mid; }
+    return ys[lo] + (ys[hi] - ys[lo]) * (f - xs[lo]) / (xs[hi] - xs[lo]);
+  }
+  return model.kind === "trees" && model.output === "proba" ? f : 1 / (1 + Math.exp(-f));
+}
+
+// risk, raw score and SHAP per original feature for one transformed row
+function scoreRow(model, x, owner) {
+  const phi = new Array(x.length).fill(0);
+  let f;
+  if (model.kind === "logreg") {
+    f = model.intercept;
+    x.forEach((v, i) => { f += model.coef[i] * v; phi[i] = model.coef[i] * (v - model.bg_mean[i]); });
+  } else {
+    let s = 0;
+    for (const t of model.trees) { s += treeValue(t, x, model.f32); treeShap(t, x, phi, model.f32); }
+    f = model.const + model.scale * s;
+    for (let i = 0; i < phi.length; i++) phi[i] *= model.scale;
+  }
+  const byFeature = {};
+  owner.forEach((c, i) => { byFeature[c] = (byFeature[c] || 0) + phi[i]; });
+  return { risk: calibrate(model, f), raw: f, reasons: Object.entries(byFeature).map(([k, v]) => ({ key: k, v }))
+    .sort((a, b) => Math.abs(b.v) - Math.abs(a.v)) };
+}
+function score(name, raw) {
+  const m = DATA[name].model, t = transform(m.prep, raw);
+  return scoreRow(m, t.x, t.owner);
+}
+
+function category(risk, thr) { return risk >= thr["rule-in"] ? "high" : risk >= thr.screening ? "medium" : "low"; }
+
+// ---- the three instruments: built once, then only their values move ----
+const shown = {};
+function tween(from, to, ms, step) {
+  if (REDUCED || ms <= 0) { step(to); return; }
+  const t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 3);
+  (function frame(now) {
+    const t = Math.min(1, (now - t0) / ms);
+    step(from + (to - from) * ease(t));
+    if (t < 1) requestAnimationFrame(frame);
+  })(t0);
+}
+
+// a 240 degree dial; the two cut-offs are marked on the scale
+const ARC = 240, ARC_R = 96, ARC_C = 120;
+function polar(f, r = ARC_R) {
+  const a = (-ARC / 2 + f * ARC - 90) * Math.PI / 180;
+  return [ARC_C + r * Math.cos(a), ARC_C + r * Math.sin(a)];
+}
+function arcPath(r = ARC_R) {
+  const [x0, y0] = polar(0, r), [x1, y1] = polar(1, r);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 1 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function cardShell(name) {
+  const m = DATA[name].model, thr = m.thresholds, p = DATA[name].perf;
+  const tick = (f, c) => { const [a, b] = polar(f, ARC_R - 16), [x, y] = polar(f, ARC_R + 16); return `<line x1="${a}" y1="${b}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="2"/>`; };
+  let ticks = "";
+  for (let k = 0; k <= 10; k++) { const [a, b] = polar(k / 10, ARC_R + 14), [x, y] = polar(k / 10, ARC_R + 20); ticks += `<line x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`; }
+  return `<article class="inst glass" id="card-${name}">
+    <div class="top"><h3>${NAMES[name]}</h3><span class="tag">-</span></div>
+    <div class="dial">
+      <svg viewBox="0 0 240 210" aria-hidden="true">
+        <g class="ticks">${ticks}</g>
+        <path class="track" d="${arcPath()}" fill="none" stroke-width="12" stroke-linecap="round"/>
+        <path class="fill" d="${arcPath()}" fill="none" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+        ${tick(thr.screening, "#FFE14D")}${tick(thr["rule-in"], "#FF3B3B")}
+      </svg>
+      <div class="val"><div class="risk"><span class="num">0</span><small>%</small></div>
+        <div class="cut">low &lt; ${pct(thr.screening)} &le; medium &lt; ${pct(thr["rule-in"])} &le; high</div></div>
+    </div>
+    <div class="meta">${p.model}, ${p.calibration === "none" ? "no extra calibration needed" : p.calibration + " calibration"}. ${ABOUT[name]} Base rate: ${pct(p.prevalence)}.</div>
+    <div class="warns"></div>
+    <div class="reasons-head">Top 3 reasons (SHAP, log-odds)</div>
+    <div class="reasons"></div>
+  </article>`;
+}
+
+function update() {
+  const v = readForm();
+  for (const name of MODELS) {
+    const m = DATA[name].model, raw = rawInputs(name, v), s = score(name, raw), cat = category(s.risk, m.thresholds);
+    const card = $("card-" + name);
+    card.classList.remove("low", "medium", "high"); card.classList.add(cat);
+    card.querySelector(".tag").textContent = cat + " risk";
+    card.setAttribute("aria-label", `${NAMES[name]}: ${pct(s.risk)}, ${cat} risk`);
+    CUR[name] = s.risk;
+    const numEl = card.querySelector(".risk .num"), digits = s.risk < 0.1 ? 1 : 0;
+    tween(shown[name] ?? 0, s.risk * 100, 650, x => { numEl.textContent = x.toFixed(digits); });
+    shown[name] = s.risk * 100;
+    card.querySelector(".dial .fill").style.strokeDashoffset = 100 - Math.max(s.risk * 100, 0.6);
+    const warns = Object.entries(RANGES[name]).filter(([k, [lo, hi]]) => isFinite(raw[k]) && (raw[k] < lo || raw[k] > hi))
+      .map(([k, [lo, hi]]) => `Age ${raw[k]} is outside the training data (${lo}-${hi}).`);
+    card.querySelector(".warns").innerHTML = warns.map(w => `<div class="warn">${esc(w)}</div>`).join("");
+    const top = s.reasons.slice(0, 3), big = Math.max(...top.map(r => Math.abs(r.v)), 0.5);
+    card.querySelector(".reasons").innerHTML = top.map(r => {
+      const up = r.v >= 0, w = Math.abs(r.v) / big;
+      return `<div class="reason" title="${up ? "raises" : "lowers"} risk"><span class="lbl">${esc(m.labels[r.key] || r.key)}</span>
+        <span class="bar"><i style="background:var(${up ? "--high" : "--low"});transform:${up ? `scaleX(${w})` : `translateX(-${w * 100}%) scaleX(${w})`}"></i></span>
+        <span class="num ${up ? "up" : "down"}">${up ? "+" : ""}${r.v.toFixed(2)}</span></div>`;
+    }).join("");
+  }
+  if (typeof nearPatients === "function") nearPatients();
+}
+
+// ---- the check ----
+function svg(w, h, inner, cls = "") { return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px" role="img">${inner}</svg>`; }
+function reliabilityChart(rel) {
+  const W = 440, p = 52, s = W - p - 12, H = s + 52;
+  const hi = Math.min(1, Math.max(0.1, ...rel.map(r => Math.max(r.mean_pred, r.hi))) * 1.08);
+  const X = v => p + v / hi * s, Y = v => 12 + s - v / hi * s;
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = hi * k / 4;
+    g += `<line x1="${X(0)}" x2="${X(hi)}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1C2E24"/>`;
+    g += `<text x="${X(v)}" y="${Y(0) + 16}" font-size="10" text-anchor="middle" fill="#8A988F">${(v * 100).toFixed(0)}%</text>`;
+    g += `<text x="${X(0) - 6}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#8A988F">${(v * 100).toFixed(0)}%</text>`;
+  }
+  g += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(hi)}" y2="${Y(hi)}" stroke="#5E6B63" stroke-dasharray="4 4"/>`;
+  rel.forEach(r => { g += `<line x1="${X(r.mean_pred)}" x2="${X(r.mean_pred)}" y1="${Y(r.lo)}" y2="${Y(r.hi)}" stroke="#1E3A2A" stroke-width="2"/>`; });
+  g += `<polyline fill="none" stroke="#4FD1FF" stroke-width="2.5" points="${rel.map(r => X(r.mean_pred) + "," + Y(r.observed)).join(" ")}"/>`;
+  g += rel.map((r, i) => `<circle cx="${X(r.mean_pred)}" cy="${Y(r.observed)}" r="4" fill="#4FD1FF" stroke="#0A0F0C" stroke-width="2"/>`).join("");
+  g += `<text x="${X(hi / 2)}" y="${H - 4}" font-size="11" text-anchor="middle" fill="#8A988F">Mean predicted risk</text>`;
+  g += `<text x="14" y="${Y(hi / 2)}" font-size="11" text-anchor="middle" fill="#8A988F" transform="rotate(-90 14 ${Y(hi / 2)})">Observed rate</text>`;
+  return svg(W, H, g, "rel");
+}
+function fairTable(rows, title) {
+  return `<h3>${title}</h3><div class="table-scroll"><table><thead><tr><th>Group</th><th>n</th><th>Observed</th><th>Predicted</th><th>ROC-AUC</th><th>Recall</th><th>Precision</th><th>False pos.</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${esc(r.group)}</td><td>${r.n.toLocaleString()}</td><td>${pct(r.observed_rate)}</td><td>${pct(r.mean_predicted)}</td>
+      <td>${fmt(r.roc_auc, 2)}</td><td>${pct(r.recall)}</td><td>${pct(r.precision)}</td><td>${pct(r.fpr)}</td></tr>`).join("") + `</tbody></table></div>`;
+}
+</script>
+<script>
+// the zoom dive: one start screen and five steps; one click, key or scroll goes one step deeper.
+// Nothing here changes a model number - every value comes from DATA.
+const STEPS = ["Start", "The data", "Patterns", "The models", "The line", "How it's built"];
+const DISEASE = { heart: "heart disease", stroke: "a stroke", cardio: "cardiovascular disease" };
+const HAD = { heart: "have heart disease", stroke: "had a stroke", cardio: "have CVD" };
+const MODEL_OF = { heart: "heart disease", stroke: "stroke", cardio: "CVD" };
+const SICK = [255, 165, 31], WELL = [57, 255, 136];
+const S = { pos: 0, step: 0, n: STEPS.length, deep: true, reduced: false, ds: "heart", mouse: { x: -1e4, y: -1e4 },
+            all: null, thr: 0.4, ymax: 1, dist: null, cs: null, cw: null, feat: null, beats: [] };
+const int = v => Number(v).toLocaleString("en-US");
+const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const RAW_LABELS = { RestingBP: "Resting BP", MaxHR: "Max heart rate", Oldpeak: "ST depression", ExerciseAngina: "Exercise angina",
+  ST_Slope: "ST slope", MajorVessels: "Major vessels (ca)", Thal: "Thalassemia (thal)", RestingECG: "Resting ECG", FastingBS: "Fasting sugar > 120",
+  bmi: "BMI", Cholesterol: "Cholesterol" };
+const label = (name, key) => DATA[name].model.labels[key] || RAW_LABELS[key] || key;
+
+function moveSlide(container) {
+  const on = container.querySelector("button.on"), slide = container.querySelector(".slide");
+  if (!on || !slide) return;
+  slide.style.width = on.offsetWidth + "px";
+  slide.style.transform = `translateX(${on.offsetLeft}px)`;
+}
+
+// a tiny python highlighter for the code boxes
+function py(src) {
+  return esc(src).split("\n").map(line => {
+    const hash = line.indexOf("#");
+    let code = hash >= 0 ? line.slice(0, hash) : line, com = hash >= 0 ? `<span class="c">${line.slice(hash)}</span>` : "";
+    code = code.replace(/(&quot;|")[^"]*?("|&quot;)/g, m => `<span class="s">${m}</span>`)
+      .replace(/\b(def|for|in|if|else|return|import|from|as|lambda|not|and|or)\b/g, '<span class="k">$1</span>')
+      .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="n">$1</span>');
+    return code + com;
+  }).join("\n");
+}
+function codeBox(where, src, from) {
+  return `<div class="cap">Code<b>${where}</b></div><pre>${py(src)}</pre>${from ? `<div class="cap" style="text-transform:none;letter-spacing:0">${from}</div>` : ""}`;
+}
+function resultBox(html) { return `<div class="cap">Result</div><p>${html}</p>`; }
+
+// one heartbeat (P wave, QRS spike, T wave) from x0 to x0 + w, as points so the mouse can bend it
+function beatPoints(x0, w, base, amp) {
+  const pts = [], q = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+  const add = (x, y) => pts.push([x, y]);
+  add(x0, base); add(x0 + w * 0.14, base);
+  for (let t = 0.1; t <= 1.001; t += 0.1) add(q(x0 + w * 0.14, x0 + w * 0.22, x0 + w * 0.3, t), q(base, base - amp * 0.12 - 1.5, base, t));
+  add(x0 + w * 0.4, base); add(x0 + w * 0.44, base + Math.min(amp * 0.05, 4) + 1);
+  add(x0 + w * 0.5, base - amp); add(x0 + w * 0.56, base + Math.min(amp * 0.08, 7) + 1.5); add(x0 + w * 0.62, base);
+  for (let t = 0.1; t <= 1.001; t += 0.1) add(q(x0 + w * 0.62, x0 + w * 0.74, x0 + w * 0.86, t), q(base, base - amp * 0.16 - 2, base, t));
+  add(x0 + w, base);
+  return pts;
+}
+function beatPath(ctx, x0, w, base, amp, first) {
+  beatPoints(x0, w, base, amp).forEach(([x, y], i) => (i === 0 && first) ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+}
+
+// ---- canvases ----
+const cv = {};
+function sizeCanvas(c) {
+  const k = c.id === "c-line" && S.deep ? Math.max(1, S.fit || 1) : 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2) * k, w = c.clientWidth, h = c.clientHeight;
+  c.width = Math.max(1, w * dpr); c.height = Math.max(1, h * dpr);
+  const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { c, ctx, w, h, dpr };
+}
+// one 1240 x 600 canvas per step, scaled to whatever screen this is
+const CANVAS_W = 1240, CANVAS_H = 600;
+function layout() {
+  const root = document.documentElement, railR = 2.2 * innerWidth / 100 + 46;
+  const availW = innerWidth - railR - 2 * 28, availH = innerHeight - 62 - 76;
+  const fit = Math.min(availW / CANVAS_W, availH / CANVAS_H, 1.45);
+  const stack = innerWidth < 900 || fit < 0.6;
+  root.classList.toggle("stack", stack);
+  S.fit = stack ? 1 : fit;
+  root.style.setProperty("--fit", S.fit.toFixed(4));
+  root.style.setProperty("--cx", (railR + 28 + availW / 2).toFixed(1) + "px");
+  root.style.setProperty("--cy", (62 + availH / 2).toFixed(1) + "px");
+  return !stack;
+}
+// screen pixels -> canvas pixels inside a scaled step
+const unscale = (el, cssW) => { const r = el.getBoundingClientRect(); return { r, k: r.width ? cssW / r.width : 1 }; };
+function sizeAll() { for (const id of ["wall", "c-beat", "c-line"]) cv[id] = sizeCanvas($(id)); }
+
+// where the big beat's spike sits: the camera dives into this point
+function spike() {
+  const m = cv["c-beat"], w = m.w, h = m.h, g = document.querySelector(".s0 .gap");
+  if (S.deep && g && !S.gapY) { const r = g.getBoundingClientRect(); if (r.height) { S.gapY = r.top + r.height * 0.86; S.gapH = r.height; } }
+  return { x: w / 2, y: S.deep && S.gapY ? S.gapY : h * 0.55 };
+}
+
+// the big heartbeat in the middle; zoom > 1 while the camera passes through it
+function drawBeat(now) {
+  const m = cv["c-beat"], ctx = m.ctx, w = m.w, h = m.h, sp = spike();
+  ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const frac = S.pos - Math.floor(S.pos), bump = S.reduced ? 0 : Math.sin(Math.PI * frac);
+  const atStart = Math.max(0, 1 - S.pos);
+  const alpha = S.deep ? Math.max(atStart, 0.14 + 0.8 * bump) : 0.5;
+  if (alpha < 0.01) return;
+  const zoom = 1 + (S.deep ? 22 * Math.pow(bump, 2.2) : 0);
+  ctx.translate(sp.x, sp.y); ctx.scale(zoom, zoom); ctx.translate(-sp.x, -sp.y);
+  const bw = Math.min(260 * (S.fit || 1), w / 4.2), amp = S.deep && S.gapH ? S.gapH * 0.78 : Math.min(150, h * 0.17), first = sp.x - bw / 2 - bw * 3;
+  const head = S.reduced ? w * 2 : ((now / 2600) % 1) * (w + 300) - 150;
+  let pts = [];
+  for (let i = 0; i < 7; i++) {
+    const p = S.beats.length ? S.beats[(i * 37) % S.beats.length] : 0.5;
+    pts = pts.concat(beatPoints(first + i * bw, bw, sp.y, i === 3 ? amp : amp * (0.35 + 0.5 * p)));
+  }
+  // the line leans toward the cursor
+  const mx = S.mouse.x, my = S.mouse.y;
+  if (zoom < 1.05 && Math.abs(my - sp.y) < 260) pts = pts.map(([x, y]) => {
+    const k = Math.exp(-Math.pow(x - mx, 2) / (2 * 110 * 110));
+    return [x, y + (my - y) * 0.16 * k];
+  });
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.lineWidth = Math.min(2.4 * zoom, 26) / zoom;
+  ctx.shadowColor = "#39FF88"; ctx.shadowBlur = S.reduced ? 0 : 16;
+  // dim trace, then the bright part behind the sweep head
+  ctx.strokeStyle = `rgba(57,255,136,${0.28 * alpha})`;
+  ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  ctx.strokeStyle = `rgba(57,255,136,${0.95 * alpha})`;
+  ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) {
+    if (x > head || x < head - w * 0.45) { started = false; continue; }
+    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  if (!S.reduced && head > 0 && head < w && zoom < 1.05 && alpha > 0.5) {
+    const near = pts.reduce((b, p) => Math.abs(p[0] - head) < Math.abs(b[0] - head) ? p : b, pts[0]);
+    ctx.fillStyle = "#D8FFE6"; ctx.beginPath(); ctx.arc(near[0], near[1], 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
+// background: faint rows of monitor traces that drift and move with the depth
+function drawWall(now) {
+  const m = cv.wall, ctx = m.ctx, w = m.w, h = m.h, rows = w > 900 ? 6 : 5, sw = 38, n = S.beats.length;
+  ctx.clearRect(0, 0, w, h);
+  if (!n) return;
+  const mx = S.mouse.x, my = S.mouse.y;
+  for (let r = 0; r < rows; r++) {
+    const depth = 0.45 + 0.55 * ((r * 37) % rows) / rows, base = h * (r + 0.62) / rows + (S.deep ? -S.pos * 18 * depth : 0);
+    const drift = S.reduced ? 0 : now / 1000 * (16 + 24 * depth);
+    const off = ((drift + (S.deep ? S.pos * w * 0.12 * depth : scrollY * 0.25 * depth)) % (n * sw) + n * sw) % (n * sw);
+    const first = Math.floor(off / sw), shift = off - first * sw;
+    ctx.beginPath();
+    for (let i = 0; i <= Math.ceil(w / sw) + 1; i++) {
+      const p = S.beats[(first + i + r * 53) % n], x0 = i * sw - shift;
+      const d = Math.hypot(x0 + sw / 2 - mx, base - my), lift = d < 160 ? 1 + 1.4 * Math.pow(1 - d / 160, 2) : 1;
+      beatPath(ctx, x0, sw, base, 26 * (0.55 + p) * depth * lift, i === 0);
+    }
+    ctx.strokeStyle = `rgba(57,255,136,${0.06 + 0.1 * depth})`; ctx.lineWidth = 1.1; ctx.stroke();
+  }
+}
+
+// ---- the camera: steps behind the current one blow up and fade, the next one grows out of the beat ----
+function applyStage() {
+  const sp = spike(), steps = document.querySelectorAll(".step");
+  steps.forEach((el, i) => {
+    if (!S.deep) { el.classList.add("live"); el.style.transform = ""; el.style.opacity = ""; return; }
+    const d = i - S.pos;
+    if (Math.abs(d) >= 0.999) { el.classList.remove("live"); el.inert = true; return; }
+    el.classList.add("live"); el.inert = Math.abs(d) > 0.5;
+    el.style.setProperty("--ox", sp.x + "px"); el.style.setProperty("--oy", sp.y + "px");
+    if (S.reduced) { el.style.transform = ""; el.style.opacity = Math.abs(d) < 0.5 ? 1 : 0; return; }
+    const sc = d <= 0 ? 1 + Math.pow(-d, 1.4) * 3.2 : Math.max(0.05, 1 - Math.pow(d, 0.8) * 0.92);
+    const op = d <= 0 ? Math.max(0, 1 + d * 2.2) : Math.max(0, 1 - d * 1.6);
+    el.style.transform = `scale(${sc.toFixed(4)})`;
+    el.style.opacity = op.toFixed(3);
+  });
+  const cur = Math.round(S.deep ? S.pos : S.step);
+  if (S.deep && cur !== S.entered) {
+    S.entered = cur;
+    steps.forEach((el, i) => el.classList.toggle("enter", i === cur && !S.reduced));
+    countIn(steps[cur]);
+  }
+  $("counter").innerHTML = cur === 0 ? `<b>Start</b> · ${STEPS.length - 1} steps` : `<b>Step ${cur}</b> / ${STEPS.length - 1} · ${STEPS[cur]}`;
+  [...$("rail").children].forEach((b, i) => { b.classList.toggle("on", i === cur); b.classList.toggle("done", i < cur); b.setAttribute("aria-current", i === cur ? "step" : "false"); });
+  $("prev").disabled = S.step <= 0; $("next").disabled = S.step >= S.n - 1;
+  $("hint").style.opacity = S.step === 0 ? 1 : 0;
+}
+function goTo(i) {
+  S.step = Math.max(0, Math.min(S.n - 1, Math.round(i)));
+  if (!S.deep) document.querySelectorAll(".step")[S.step].scrollIntoView({ behavior: S.reduced ? "auto" : "smooth" });
+  if (S.step === 4) requestAnimationFrame(() => { cv["c-line"] = sizeCanvas($("c-line")); });
+}
+
+// numbers count up from zero when their step arrives
+function countIn(root) {
+  if (!root) return;
+  root.querySelectorAll("[data-v]").forEach(el => {
+    const v = +el.dataset.v, f = el.dataset.f === "pct" ? pct : int, t0 = performance.now();
+    if (S.reduced) { el.textContent = f(v); return; }
+    const tick = now => {
+      const t = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - t, 3);
+      el.textContent = t < 1 ? f(el.dataset.f === "pct" ? v * e : Math.round(v * e)) : f(v);
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+// ---- data for the current dataset ----
+function loadData(name) {
+  const c = DATA[name].crowd, thr = DATA[name].model.thresholds;
+  S.ds = name;
+  S.all = { p: c.p, y: c.y, n: c.p.length, cases: c.y.reduce((a, b) => a + b, 0) };
+  S.beats = c.p.slice(0, 240);
+  S.ymax = Math.min(1, Math.ceil(Math.max(...c.p, thr["rule-in"]) * 10 + 1e-4) / 10);
+  S.thr = thr.screening;
+  const sl = $("thr"); sl.max = (S.ymax * 100).toFixed(1); sl.value = (S.thr * 100).toFixed(1);
+  S.dist = density();
+  if (!S.cs) { S.cs = Float64Array.from(S.dist.sick); S.cw = Float64Array.from(S.dist.well); }
+  const feats = [...new Set(DATA[name].rates.map(r => r.feature))];
+  if (!feats.includes(S.feat)) S.feat = feats[0];
+}
+function counts(t) {
+  const { p, y, n, cases } = S.all;
+  let flagged = 0, caught = 0;
+  for (let i = 0; i < n; i++) if (p[i] >= t) { flagged++; if (y[i]) caught++; }
+  return { n, cases, flagged, caught, missed: cases - caught, fp: flagged - caught, healthy: n - cases };
+}
+
+// ---- start ----
+function renderStart() {
+  const name = S.ds;
+  $("s-title").innerHTML = `<span class="line"><span data-v="${S.all.n}">${int(S.all.n)}</span> patients.</span><span class="line"><span class="hl" data-v="${S.all.cases}">${int(S.all.cases)}</span> ${HAD[name]}.</span>`;
+  $("s-sub").innerHTML = `These are the ${MODEL_OF[name]} test patients the model never saw. I built three risk models from public data, step by step: the data, the patterns, the models, the screening line and how it all fits together.`;
+  const CHIP = { heart: "Heart disease", stroke: "Stroke", cardio: "Cardiovascular disease" };
+  $("chips").innerHTML = MODELS.map(n => `<button type="button" class="chip ${n === name ? "on" : ""}" data-ds="${n}">${CHIP[n]} <b>${int(DATA[n].eda.rows)}</b> rows</button>`).join("");
+  $("chips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => loadDataset(b.dataset.ds)));
+}
+
+// ---- step 1: the data ----
+const NB = { heart: "02_heart_disease", stroke: "03_stroke", cardio: "04_cardiovascular_disease" };
+const LOAD_STEP = { heart: 3, stroke: 4, cardio: 5 };
+const LOAD_CODE = {
+  heart: `heart_raw = data.read_heart_raw()
+print(heart_raw.shape)
+missing_table(heart_raw)
+
+heart, heart_log = data.clean_heart(heart_raw)
+heart_log
+# sanity checks after cleaning
+assert heart.duplicated().sum() == 0`,
+  stroke: `stroke_raw = data.read_stroke_raw()
+print(stroke_raw.shape)
+missing_table(stroke_raw)
+
+stroke, stroke_log = data.clean_stroke(stroke_raw)
+assert "Other" not in set(stroke["gender"])
+assert stroke.duplicated().sum() == 0`,
+  cardio: `cardio_raw = data.read_cardio_raw()
+print(cardio_raw.shape)
+flags = data.cardio_rule_flags(no_id.drop_duplicates())
+
+cardio, cardio_log = data.clean_cardio(cardio_raw)
+assert cardio["ap_hi"].between(70, 250).all()
+assert (cardio["ap_lo"] < cardio["ap_hi"]).all()`,
+};
+function renderStep1() {
+  const name = S.ds, e = DATA[name].eda, removed = e.rows_raw - e.rows;
+  $("l1").textContent = `Before any model I loaded the raw ${MODEL_OF[name]} file, looked at its shape and missing values, and fixed the problems I could prove.`;
+  const used = new Set(DATA[name].model.inputs), top = e.missing.slice(0, 8), big = Math.max(1, ...top.map(m => m[1]));
+  $("v1").innerHTML = `<div class="bigs">
+      <div class="big"><b data-v="${e.rows_raw}">${int(e.rows_raw)}</b><span>rows in the raw file</span></div>
+      <div class="big"><b data-v="${e.rows}">${int(e.rows)}</b><span>rows after cleaning</span></div>
+      <div class="big"><b data-v="${removed}">${int(removed)}</b><span>rows removed</span></div>
+      <div class="big"><b class="sick" data-v="${e.prevalence}" data-f="pct">${pct(e.prevalence)}</b><span>have ${DISEASE[name]}</span></div>
+    </div>
+    <div class="sub">Missing values after cleaning <em>${e.missing.length ? `${e.missing.length} column${e.missing.length > 1 ? "s" : ""} with gaps` : "none"}</em></div>
+    ${top.length ? `<div class="hbars">${top.map(([col, v]) => `<div class="hbar wide ${used.has(col) ? "" : "dim"}"><span class="lbl">${esc(label(name, col))}${used.has(col) ? "" : " · not used"}</span><span class="track"><i style="--w:${(v / big * 100).toFixed(1)}%;--c:${used.has(col) ? "var(--med)" : "var(--line-2)"}"></i></span><span class="num">${int(v)}</span></div>`).join("")}</div>`
+      : `<div class="empty">No missing values left: the rows that broke the blood pressure, height and weight rules were removed instead.</div>`}
+    <div class="sub">Class balance <em>${int(e.cases)} with, ${int(e.rows - e.cases)} without</em></div>
+    <div class="balance"><div style="flex-basis:${(e.prevalence * 100).toFixed(2)}%;background:var(--sick)">${pct(e.prevalence)}</div><div style="flex:1;background:var(--well)">${pct(1 - e.prevalence)}</div></div>`;
+  $("c1").innerHTML = codeBox(`01_data_collection · Step ${LOAD_STEP[name]}`, LOAD_CODE[name], "missing_table() is in notebook 01, the clean_*() functions in src/data.py");
+  const worst = e.missing.find(m => used.has(m[0])), dropped = e.missing.filter(m => !used.has(m[0])).map(m => label(name, m[0]));
+  $("r1").innerHTML = resultBox(`<b>${int(e.rows_raw)}</b> raw rows became <b>${int(e.rows)}</b> clean rows (${int(removed)} removed). ` +
+    (worst ? `Among the model's inputs the biggest gap is <b>${esc(label(name, worst[0]))}</b> (${int(worst[1])} patients); gaps are filled inside the model pipeline, never before the split. ` :
+      e.missing.length ? "" : `No gaps were left after cleaning. `) +
+    (dropped.length ? `Not used by the model: ${dropped.map(esc).join(", ")}. ` : "") + `${pct(e.prevalence)} of the patients ${HAD[name]}.`);
+}
+
+// ---- step 2: patterns ----
+const nice = f => f.replace(/_/g, " ").replace(/^bp /, "BP ").replace(/^chol category/, "Cholesterol").replace(/^./, c => c.toUpperCase());
+function renderStep2() {
+  const name = S.ds, rates = DATA[name].rates, feats = [...new Set(rates.map(r => r.feature))];
+  $("l2").innerHTML = `For every category I compared the share of people with ${DISEASE[name]}, with a 95% confidence interval and the group size. <b class="sick">Amber</b> is above the overall rate, <b class="well">green</b> below.`;
+  $("feat").innerHTML = `<span class="slide" aria-hidden="true"></span>` + feats.map(f => `<button type="button" data-f="${esc(f)}" class="${f === S.feat ? "on" : ""}">${esc(nice(f))}</button>`).join("");
+  $("feat").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { S.feat = b.dataset.f; renderStep2(); }));
+  requestAnimationFrame(() => moveSlide($("feat")));
+  const rows = rates.filter(r => r.feature === S.feat), overall = DATA[name].eda.prevalence;
+  const box = $("v2"), W = Math.max(320, box.clientWidth || 700), H = Math.max(240, box.clientHeight || 380);
+  const L = 48, R = 16, T = 22, B = 54, ph = H - T - B, top = Math.min(1, Math.ceil(Math.max(...rows.map(r => r.hi), overall) * 1.12 * 10) / 10);
+  const Y = v => T + ph - v / top * ph, bwid = (W - L - R) / rows.length;
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = top * k / 4;
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1C2E24"/><text x="${L - 8}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#8A988F">${(v * 100).toFixed(top < 0.2 ? 1 : 0)}%</text>`;
+  }
+  const maxRate = Math.max(...rows.map(r => r.rate));
+  g += `<defs><linearGradient id="gHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA51F"/><stop offset="1" stop-color="#FFA51F" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="gLo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39FF88"/><stop offset="1" stop-color="#39FF88" stop-opacity=".2"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  rows.forEach((r, i) => {
+    const w = Math.min(bwid * 0.6, 150), x = L + i * bwid + (bwid - w) / 2, above = r.rate >= overall;
+    g += `<rect class="bar" x="${x}" y="${Y(r.rate)}" width="${w}" height="${Y(0) - Y(r.rate)}" rx="5" fill="url(#${above ? "gHi" : "gLo"})" ${r.rate === maxRate ? 'filter="url(#glow)"' : ""} style="animation-delay:${i * 60}ms"><title>${esc(r.group)}: ${pct(r.rate)} of ${int(r.patients)}</title></rect>`;
+    g += `<line x1="${x + w / 2}" x2="${x + w / 2}" y1="${Y(r.hi)}" y2="${Y(r.lo)}" stroke="#FFFFFF" stroke-width="1.5" opacity=".7"/>`;
+    g += `<text x="${x + w / 2}" y="${Y(r.hi) - 8}" font-size="${rows.length > 4 ? 13 : 16}" font-weight="600" text-anchor="middle" fill="${above ? "#FFA51F" : "#39FF88"}" font-family="Space Grotesk, Inter, sans-serif">${pct(r.rate)}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - B + 18}" font-size="12" text-anchor="middle" fill="#FFFFFF">${esc(r.group)}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - B + 34}" font-size="10.5" text-anchor="middle" fill="#8A988F">n = ${int(r.patients)}</text>`;
+  });
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(overall)}" y2="${Y(overall)}" stroke="#FF3B3B" stroke-dasharray="5 5"/><text x="${W - R}" y="${Y(overall) - 6}" font-size="11" text-anchor="end" fill="#FF3B3B">overall ${pct(overall)}</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Disease rate by ${esc(S.feat)}">${g}</svg>`;
+  $("c2").innerHTML = codeBox(`${NB[name]} · Steps 4-5`, `for ax, col in zip(axes, CAT):
+    tab = stats_utils.rate_table(${name}, col, TARGET)
+    plots.rate_bars(tab, ax, plots.label(col),
+                    overall=${name}[TARGET].mean())
+
+ct = stats_utils.categorical_tests(${name}, CAT, TARGET)
+nt = stats_utils.numeric_tests(${name}, NUM, TARGET)
+adj = stats_utils.bh(p_all)   # Benjamini-Hochberg`, "rate_table() gives each group's rate with a Wilson 95% CI");
+  const hi = [...rows].sort((a, b) => b.rate - a.rate)[0], lo = [...rows].sort((a, b) => a.rate - b.rate)[0];
+  $("r2").innerHTML = resultBox(`${esc(nice(S.feat))}: <b>${esc(hi.group)}</b> has the highest rate, <b>${pct(hi.rate)}</b> of ${int(hi.patients)} patients, and <b>${esc(lo.group)}</b> the lowest (${pct(lo.rate)}), against ${pct(overall)} overall.`);
+}
+
+// ---- step 3: the models ----
+function renderStep3() {
+  const name = S.ds, cv3 = DATA[name].cv, p = DATA[name].perf;
+  const chosen = cv3.find(r => p.model.startsWith(r.model)) || cv3[0], best = [...cv3].sort((a, b) => a.brier - b.brier)[0];
+  $("l3").textContent = `I compared a dummy baseline and four real models on the same cross-validation folds, then calibrated the chosen one. Or type in a patient and let all three models answer.`;
+  const maxB = Math.max(...cv3.map(r => r.brier));
+  $("v3").innerHTML = cv3.map(r => `<div class="hbar wide ${r.model === chosen.model ? "best" : ""} ${r.model.startsWith("Dummy") ? "dim" : ""}"><span class="lbl">${esc(r.model)}</span>
+      <span class="track"><i style="--w:${(r.brier / maxB * 100).toFixed(1)}%;--c:${r.model === chosen.model ? "var(--low)" : "var(--line-2)"}"></i></span><span class="num">${fmt(r.brier, 4)}</span></div>`).join("");
+  $("v3b").innerHTML = cv3.map(r => `<div class="hbar wide ${r.model === chosen.model ? "best" : ""} ${r.model.startsWith("Dummy") ? "dim" : ""}"><span class="lbl">${esc(r.model)}</span>
+      <span class="track"><i style="--w:${(r.roc_auc * 100).toFixed(1)}%;--c:${r.model === chosen.model ? "var(--accent)" : "var(--line-2)"}"></i></span><span class="num">${fmt(r.roc_auc, 3)}</span></div>`).join("");
+  $("c3").innerHTML = codeBox(`${NB[name]} · Step 8`, `X, y = Xy("train")
+pipes = models.get_pipelines(NAME)
+CV_FOLDS = models.cross_validate(
+    pipes, X, y, models.cv_splitter(NAME))
+models.summarise(CV_FOLDS)
+
+# top 2 by Brier -> tuned -> corrected t-test;
+# if they are not different, the simpler model wins`, "every model sees exactly the same folds");
+  $("r3").innerHTML = resultBox(`Best cross-validated Brier: <b>${esc(best.model)}</b> (${fmt(best.brier, 4)}, ROC-AUC ${fmt(best.roc_auc, 3)}). Final model: <b>${esc(p.model)}</b>, ` +
+    `${p.calibration === "none" ? "no extra calibration needed" : p.calibration + " calibration"}. On the ${int(p.n_test)} test patients: ROC-AUC <b>${p.test_ci["ROC-AUC"]}</b>.`);
+}
+
+// ---- step 4: the line ----
+function density() {
+  const { p, y } = S.all, bins = 80, bw = S.ymax / bins, sick = new Float64Array(bins), well = new Float64Array(bins);
+  let ns = 0, nw = 0;
+  for (let i = 0; i < p.length; i++) {
+    const k = Math.min(bins - 1, Math.floor(p[i] / bw));
+    if (y[i]) { sick[k]++; ns++; } else { well[k]++; nw++; }
+  }
+  // a small gaussian blur so the curves are smooth, then each group as a share of itself
+  const smooth = (h, n) => { const out = new Float64Array(bins), r = 3;
+    for (let i = 0; i < bins; i++) { let s2 = 0, ws = 0; for (let j = -r * 2; j <= r * 2; j++) { const q = i + j; if (q < 0 || q >= bins) continue; const w = Math.exp(-(j * j) / (2 * r * r)); s2 += h[q] * w; ws += w; } out[i] = s2 / ws / Math.max(1, n); }
+    return out; };
+  return { bins, bw, sick: smooth(sick, ns), well: smooth(well, nw) };
+}
+function chartBox() { const m = cv["c-line"]; return { m, left: 48, top: 70, w: m.w - 48 - 20, h: m.h - 70 - 52 }; }
+function drawDist(now, k) {
+  const B = chartBox(), m = B.m, ctx = m.ctx, D = S.dist;
+  ctx.clearRect(0, 0, m.w, m.h);
+  if (!D || B.w < 50) return;
+  for (let i = 0; i < D.bins; i++) { S.cs[i] += (D.sick[i] - S.cs[i]) * k; S.cw[i] += (D.well[i] - S.cw[i]) * k; }
+  const peak = Math.max(...D.sick, ...D.well) * 1.12;
+  const X = v => B.left + v / S.ymax * B.w, Y = v => B.top + B.h - v / peak * B.h, xt = X(S.thr), base = B.top + B.h;
+  ctx.lineWidth = 1; ctx.font = "500 11px Inter, system-ui, sans-serif"; ctx.fillStyle = "#8A988F"; ctx.textAlign = "center";
+  for (let f = 0; f <= 1.0001; f += 0.25) {
+    const x = X(f * S.ymax);
+    ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.beginPath(); ctx.moveTo(x, B.top); ctx.lineTo(x, base); ctx.stroke();
+    ctx.fillText(Math.round(f * S.ymax * 100) + "%", x, base + 18);
+  }
+  ctx.strokeStyle = "#1E3A2A"; ctx.beginPath(); ctx.moveTo(B.left, base); ctx.lineTo(B.left + B.w, base); ctx.stroke();
+  ctx.fillStyle = "#FFFFFF"; ctx.font = "600 12px Inter, system-ui, sans-serif";
+  ctx.fillText("predicted risk", B.left + B.w / 2, base + 38); ctx.textAlign = "left";
+  const curve = (arr, from, to) => {
+    ctx.beginPath(); ctx.moveTo(X(from), base);
+    for (let i = 0; i < D.bins; i++) { const v = (i + 0.5) * D.bw; if (v < from || v > to) continue; ctx.lineTo(X(v), Y(arr[i])); }
+    const iEnd = Math.min(D.bins - 1, Math.max(0, Math.floor(to / D.bw)));
+    ctx.lineTo(X(to), Y(arr[iEnd])); ctx.lineTo(X(to), base); ctx.closePath();
+  };
+  const fill = (arr, col, from, to, a) => { curve(arr, from, to); ctx.fillStyle = rgb(col, a); ctx.fill(); };
+  fill(S.cw, WELL, 0, S.thr, 0.1); fill(S.cw, WELL, S.thr, S.ymax, 0.38);
+  fill(S.cs, SICK, S.thr, S.ymax, 0.55); fill(S.cs, SICK, 0, S.thr, 0.14);
+  const outline = (arr, col) => {
+    ctx.beginPath();
+    for (let i = 0; i < D.bins; i++) { const x = X((i + 0.5) * D.bw), y = Y(arr[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = rgb(col, 1); ctx.lineWidth = 2.2; ctx.shadowColor = rgb(col, 0.8); ctx.shadowBlur = S.reduced ? 0 : 10; ctx.stroke(); ctx.shadowBlur = 0;
+  };
+  outline(S.cw, WELL); outline(S.cs, SICK);
+  const xs = X(DATA[S.ds].model.thresholds.screening);
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xs, B.top - 6); ctx.lineTo(xs, base); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.font = "500 11px Inter, system-ui, sans-serif";
+  if (Math.abs(xs - xt) > 60) ctx.fillText("model's line", Math.min(xs + 6, B.left + B.w - 70), B.top - 10);
+  const pulse = S.reduced ? 0 : (Math.sin(now / 300) + 1) / 2;
+  ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.shadowColor = "rgba(255,255,255,.8)"; ctx.shadowBlur = 8 + 8 * pulse;
+  ctx.beginPath(); ctx.moveTo(xt, B.top - 22); ctx.lineTo(xt, base); ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(xt, B.top - 22, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.font = "600 12px Inter, system-ui, sans-serif";
+  const lbl = `line ${pct(S.thr)} · drag me`, lw = ctx.measureText(lbl).width;
+  ctx.fillText(lbl, Math.min(Math.max(B.left, xt - lw / 2), B.left + B.w - lw), B.top - 34);
+  const c = counts(S.thr);
+  const tag = (txt, col, x, y, right) => { const w2 = ctx.measureText(txt).width; ctx.fillStyle = col; ctx.fillText(txt, right ? x + 10 : x - 10 - w2, y); };
+  tag(`caught ${int(c.caught)}`, "#FFA51F", xt, B.top + 18, true);
+  tag(`false alarms ${int(c.fp)}`, "#39FF88", xt, B.top + 36, true);
+  tag(`missed ${int(c.missed)}`, "#FFA51F", xt, B.top + 18, false);
+  tag(`cleared ${int(c.healthy - c.fp)}`, "#39FF88", xt, B.top + 36, false);
+  ctx.font = "500 12px Inter, system-ui, sans-serif";
+  let lx = B.left;
+  for (const [col, t] of [[SICK, `had ${DISEASE[S.ds]}`], [WELL, "did not"]]) {
+    ctx.fillStyle = rgb(col, 1); ctx.beginPath(); ctx.arc(lx + 5, 16, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#B8C4BC"; ctx.fillText(t, lx + 16, 20); lx += ctx.measureText(t).width + 40;
+  }
+}
+function stats() {
+  const t = S.thr, c = counts(t), thrs = DATA[S.ds].model.thresholds;
+  $("thr-val").textContent = pct(t);
+  $("st-caught").textContent = `${int(c.caught)} / ${int(c.cases)}`;
+  $("st-missed").textContent = int(c.missed);
+  $("st-flag").textContent = pct(c.flagged / c.n);
+  $("st-false").textContent = int(c.fp);
+  const diff = Math.abs(t - thrs.screening) < 0.0026 ? "This is the model's own line, chosen on training data." :
+    t < thrs.screening ? `Lower than the model's line (${pct(thrs.screening)}): fewer missed, more healthy people flagged.` :
+    `Higher than the model's line (${pct(thrs.screening)}): fewer false alarms, more sick patients missed.`;
+  $("r4").innerHTML = resultBox(`At <b>${pct(t)}</b>, ${pct(c.flagged / c.n)} of the ${int(c.n)} test patients get a closer look: <b>${int(c.caught)} of ${int(c.cases)}</b> sick patients are caught and <b class="hl">${int(c.missed)}</b> missed, with ${int(c.fp)} healthy people flagged. ${diff}`);
+}
+function renderStep4() {
+  const name = S.ds, p = DATA[name].perf;
+  $("l4").innerHTML = `Each curve is one group of the ${int(S.all.n)} test patients: <b class="sick">amber</b> had ${DISEASE[name]}, <b class="well">green</b> did not. Everyone right of the line gets a follow-up test. Drag it.`;
+  $("p4b").innerHTML = `<div class="calib">${reliabilityChart(p.reliability)}<div><h3 class="small">Does 30% mean 30 in 100?</h3>
+      <p class="note-p">The ${int(p.n_test)} test patients grouped by predicted risk. Points on the dashed line mean honest probabilities; the bars are the 95% CI of the observed rate.</p>
+      <p class="note-p">Calibration slope <b>${fmt(p.test.calib_slope, 2)}</b> (1 is perfect), Brier <b>${fmt(p.test.brier, 4)}</b>, ECE ${p.test_ci.ECE}.</p></div></div>`;
+  $("p4c").innerHTML = `<p class="note-p">Same screening threshold for everyone (${p.fairness_source}).</p><div class="two"><div>${fairTable(p.fairness.sex, "By sex")}</div><div>${fairTable(p.fairness.age_group, "By age group")}</div></div>`;
+  const sh = DATA[name].shap.slice(0, 10), big = Math.max(...sh.map(s => s[1]));
+  $("v4d").innerHTML = sh.map(([f, v], i) => `<div class="hbar"><span class="lbl">${esc(f)}</span><span class="track"><i style="--w:${(v / big * 100).toFixed(1)}%;--c:${i < 3 ? "var(--high)" : "var(--accent)"}"></i></span><span class="num">${fmt(v, 2)}</span></div>`).join("");
+  $("c4").innerHTML = codeBox(`${NB[name]} · Step 10`, `RECALL_TARGET = ${name === "heart" ? "0.90" : "0.80"}
+oof = OOF[METHOD]   # training data only
+THR = {"screening": stats_utils.threshold_for_recall(
+           y.values, oof, RECALL_TARGET),
+       "rule-in": stats_utils.threshold_for_specificity(
+           y.values, oof, 0.90)}
+
+s = stats_utils.scores(yt, TEST, THR["screening"])`, "the line is picked on training data, then checked once on test");
+  stats();
+}
+
+// ---- step 5: how it's built ----
+function renderStep5() {
+  const name = S.ds, p = DATA[name].perf;
+  $("l5").textContent = `Five notebooks do the work once (data, one per disease, comparison); the same steps live in small Python modules, so the models can be retrained, served and shown without them.`;
+  $("n-src").textContent = "data, features, models, SHAP, fairness, plots";
+  $("credit-models").innerHTML = MODELS.map(n => `${SHORT[n]}: ${DATA[n].perf.model}, ROC-AUC ${DATA[n].perf.test_ci["ROC-AUC"].split(" ")[0]}`).join("<br>");
+  $("c5").innerHTML = codeBox("terminal", `pip install -r requirements.txt
+pytest -q                       # ${DATA_META.tests} tests
+
+python src/train.py             # refit the 3 final models
+python src/build_dashboard.py   # this page
+python src/export_powerbi.py    # tables for Power BI
+
+uvicorn api.main:app            # POST /predict/cardio
+docker build -t cv-risk .`, "the page itself needs no server: the model runs in JavaScript");
+  $("r5").innerHTML = resultBox(`<b>${DATA_META.tests}</b> tests check the cleaning, the features, the models and that this page's JavaScript gives the same risks and SHAP values as scikit-learn (to 0.000001). The ${MODEL_OF[name]} model: ${esc(p.model)}.`);
+}
+
+function renderAll() { renderStart(); renderStep1(); renderStep2(); renderStep3(); renderStep4(); renderStep5(); }
+
+function loadDataset(name) {
+  document.querySelectorAll("#ds button").forEach(b => b.classList.toggle("on", b.dataset.ds === name));
+  moveSlide($("ds"));
+  loadData(name);
+  renderAll();
+  countIn(document.querySelectorAll(".step")[S.step]);
+}
+
+function loop(now) {
+  const dt = Math.min(64, now - (S.last || now)); S.last = now;
+  if (S.deep && !S.reduced) {
+    // ease toward the target step; about 0.9 s per step
+    const d = S.step - S.pos, sp = Math.sign(d) * Math.min(Math.abs(d), Math.max(0.0015, Math.abs(d) * dt / 260 + dt / 2200));
+    S.pos = Math.abs(d) < 0.001 ? S.step : S.pos + sp;
+  } else S.pos = S.step;
+  applyStage();
+  drawWall(now);
+  drawBeat(now);
+  if (!S.deep || Math.abs(S.pos - 4) < 1) drawDist(now, S.reduced ? 1 : 1 - Math.pow(0.0015, dt / 700));
+  if (!document.hidden) requestAnimationFrame(loop); else S.running = false;
+}
+
+function wireTabs(id, panes, after) {
+  const t = $(id);
+  moveSlide(t);
+  t.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    t.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+    moveSlide(t);
+    panes.forEach((p, i) => $(p).classList.toggle("on", i === +b.dataset.p));
+    if (after) after(+b.dataset.p);
+  }));
+}
+
+function formTabs() {
+  const sets = [...document.querySelectorAll("#form fieldset")];
+  $("ftabs").innerHTML = sets.map((f, i) => `<button type="button" role="tab" data-i="${i}" class="${i ? "" : "on"}">${f.dataset.tab}<small>${f.dataset.sub}</small></button>`).join("");
+  $("ftabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    $("ftabs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    sets.forEach((f, i) => f.classList.toggle("on", i === +b.dataset.i));
+  }));
+}
+
+function start() {
+  S.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  S.deep = layout();
+  sizeAll();
+  $("rail").innerHTML = STEPS.map((s, i) => `<button type="button" data-i="${i}" aria-label="${i ? `Step ${i}: ${s}` : "Start"}"><i>${i || "•"}</i><span>${i ? `Step ${i} · ` : ""}${s}</span></button>`).join("");
+  $("rail").querySelectorAll("button").forEach(b => b.addEventListener("click", () => goTo(+b.dataset.i)));
+  $("prev").addEventListener("click", () => goTo(S.step - 1));
+  $("next").addEventListener("click", () => goTo(S.step + 1));
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(+b.dataset.go)));
+
+  // the patient form and the three dials
+  $("cards").innerHTML = MODELS.map(cardShell).join("");
+  formTabs();
+  setForm(PRESETS.low);
+  $("form").addEventListener("input", update);
+  $("form").addEventListener("change", update);
+  const presetBtns = document.querySelectorAll("[data-preset]");
+  presetBtns.forEach(b => b.addEventListener("click", () => { setForm(PRESETS[b.dataset.preset]); update(); presetBtns.forEach(x => x.classList.toggle("on", x === b)); }));
+  $("form").addEventListener("input", () => presetBtns.forEach(x => x.classList.remove("on")));
+
+  loadDataset("heart");
+  update();
+  countIn(document.querySelector(".s0"));
+  document.querySelectorAll("#ds button").forEach(b => b.addEventListener("click", () => loadDataset(b.dataset.ds)));
+  wireTabs("tab3", ["p3a", "p3b"]);
+  wireTabs("tab4", ["p4a", "p4b", "p4c", "p4d"], i => { if (i === 0) requestAnimationFrame(() => { cv["c-line"] = sizeCanvas($("c-line")); }); });
+
+  // step 4: the slider, and dragging the line on the chart itself
+  const setThr = v => { S.thr = Math.max(0, Math.min(S.ymax, v)); $("thr").value = (S.thr * 100).toFixed(1); stats(); };
+  $("thr").addEventListener("input", e => { S.thr = +e.target.value / 100; stats(); });
+  $("thr-reset").addEventListener("click", () => setThr(DATA[S.ds].model.thresholds.screening));
+  const mon = $("monitor");
+  let dragging = false;
+  const fromEvent = e => { const B = chartBox(), { r, k } = unscale($("c-line"), B.m.w); return ((e.clientX - r.left) * k - B.left) / B.w * S.ymax; };
+  mon.addEventListener("pointerdown", e => { dragging = true; mon.setPointerCapture(e.pointerId); setThr(Math.round(fromEvent(e) * 200) / 200); });
+  mon.addEventListener("pointermove", e => { if (dragging) setThr(Math.round(fromEvent(e) * 200) / 200); });
+  mon.addEventListener("pointerup", () => { dragging = false; });
+
+  // one gesture = one step: after a step, wheel events are ignored until the wheel (and the
+  // trackpad's inertia) has been quiet for a moment. Scrollable boxes keep their own scrolling.
+  let wheelAcc = 0, wheelLock = false, quietTimer = 0, lockedAt = 0;
+  addEventListener("wheel", e => {
+    if (!S.deep) return;
+    const box = e.target.closest && e.target.closest(".fields, .scroll, .instruments, pre, .table-scroll");
+    if (box && box.scrollHeight > box.clientHeight + 2) {
+      const atTop = box.scrollTop <= 0, atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+      if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atEnd)) return;
+    }
+    e.preventDefault();
+    const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : 1);
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(() => { if (performance.now() - lockedAt > 450) { wheelLock = false; wheelAcc = 0; } else setTimeout(() => { wheelLock = false; wheelAcc = 0; }, 450); }, 180);
+    if (wheelLock) return;
+    wheelAcc += d;
+    if (Math.abs(wheelAcc) >= 30) { goTo(S.step + Math.sign(wheelAcc)); wheelLock = true; lockedAt = performance.now(); wheelAcc = 0; }
+  }, { passive: false });
+  addEventListener("keydown", e => {
+    if (!S.deep || (e.target.closest && e.target.closest("input, select, textarea"))) return;
+    const onButton = e.target.closest && e.target.closest("button, a");
+    if (["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !onButton) || (e.key === "Enter" && !onButton)) { e.preventDefault(); goTo(S.step + 1); }
+    else if (["ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); goTo(S.step - 1); }
+    else if (e.key === "Home") goTo(0); else if (e.key === "End") goTo(S.n - 1);
+  });
+  let ty = null;
+  addEventListener("touchstart", e => { if (S.deep) ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchend", e => {
+    if (ty === null) return;
+    const dy = ty - e.changedTouches[0].clientY; ty = null;
+    if (Math.abs(dy) > 50 && !(e.target.closest && e.target.closest(".scroll, .fields, .monitor"))) goTo(S.step + Math.sign(dy));
+  });
+  // keyboard users: focusing something in another step brings that step in
+  document.addEventListener("focusin", e => {
+    if (!S.deep) return;
+    const st = e.target.closest && e.target.closest(".step");
+    if (st && +st.dataset.step !== S.step) goTo(+st.dataset.step);
+  });
+  const obs = new IntersectionObserver(es => { for (const en of es) if (en.isIntersecting && !S.deep) S.step = +en.target.dataset.step; }, { rootMargin: "-50% 0px -50% 0px" });
+  document.querySelectorAll(".step").forEach(s => obs.observe(s));
+  addEventListener("resize", () => {
+    S.deep = layout(); S.pos = S.step; S.gapY = 0; sizeAll();
+    ["ds", "tab3", "tab4", "feat"].forEach(id => moveSlide($(id)));
+    renderStep2();
+  });
+
+  // mouse: the light, the beat, the chart tooltip
+  const tip = $("tip");
+  let raf = 0;
+  addEventListener("pointermove", e => {
+    S.mouse.x = e.clientX; S.mouse.y = e.clientY;
+    if (!raf) raf = requestAnimationFrame(() => { document.body.style.setProperty("--mx", S.mouse.x + "px"); document.body.style.setProperty("--my", S.mouse.y + "px"); raf = 0; });
+    const B = chartBox(), { r, k } = unscale($("c-line"), B.m.w), x = (e.clientX - r.left) * k - B.left, yy = (e.clientY - r.top) * k;
+    if ((!S.deep || S.step === 4) && r.width && x >= 0 && x <= B.w && yy > B.top && yy < B.top + B.h) {
+      const v = x / B.w * S.ymax, c = counts(v);
+      tip.innerHTML = `A line at <b>${pct(v)}</b> would catch <b style="color:#FFA51F">${int(c.caught)}</b> and flag <b style="color:#39FF88">${int(c.fp)}</b> healthy`;
+      tip.style.transform = `translate(${Math.min(e.clientX + 14, innerWidth - 330)}px, ${e.clientY + 14}px)`;
+      tip.classList.add("on");
+    } else tip.classList.remove("on");
+  }, { passive: true });
+  document.addEventListener("pointerleave", () => { S.mouse.x = -1e4; S.mouse.y = -1e4; tip.classList.remove("on"); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !S.running) { S.running = true; requestAnimationFrame(loop); } });
+  S.running = true; requestAnimationFrame(loop);
+}
+document.addEventListener("DOMContentLoaded", start);
+</script>
+</body>
+</html>
