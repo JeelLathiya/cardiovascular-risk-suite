@@ -1,0 +1,46 @@
+{
+  "heart": {
+    "model": "logreg",
+    "params": {
+      "C": 0.4205156450913872
+    },
+    "calibration": "none",
+    "recall_target": 0.9,
+    "rule_in_specificity": 0.9,
+    "thresholds": {
+      "screening": 0.40326199450914685,
+      "balanced": 0.3768068458115007,
+      "rule-in": 0.76172603699111
+    }
+  },
+  "stroke": {
+    "model": "logreg",
+    "params": {
+      "C": 0.06789053271698488
+    },
+    "calibration": "none",
+    "recall_target": 0.8,
+    "rule_in_specificity": 0.9,
+    "thresholds": {
+      "screening": 0.055996872532139114,
+      "balanced": 0.0436308198207103,
+      "rule-in": 0.12364626043519054
+    }
+  },
+  "cardio": {
+    "model": "gradient_boosting",
+    "params": {
+      "learning_rate": 0.029447905545150106,
+      "max_depth": 4,
+      "n_estimators": 229
+    },
+    "calibration": "sigmoid",
+    "recall_target": 0.8,
+    "rule_in_specificity": 0.9,
+    "thresholds": {
+      "screening": 0.37458613550075653,
+      "balanced": 0.5117393693086854,
+      "rule-in": 0.7316818317547962
+    }
+  }
+}

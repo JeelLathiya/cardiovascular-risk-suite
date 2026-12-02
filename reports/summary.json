@@ -1,0 +1,42 @@
+{
+  "table": [
+    {
+      "Dataset": "Heart disease",
+      "Patients": "918",
+      "Prevalence": "55.3%",
+      "Final model": "Logistic regression",
+      "ROC-AUC (95% CI)": "0.865 (0.813-0.916)",
+      "Brier": "0.1474",
+      "Calibration slope": "0.92",
+      "Recall at screening": "86%"
+    },
+    {
+      "Dataset": "Stroke",
+      "Patients": "5,109",
+      "Prevalence": "4.9%",
+      "Final model": "Logistic regression",
+      "ROC-AUC (95% CI)": "0.839 (0.780-0.895)",
+      "Brier": "0.0411",
+      "Calibration slope": "1.12",
+      "Recall at screening": "80%"
+    },
+    {
+      "Dataset": "CVD",
+      "Patients": "68,542",
+      "Prevalence": "49.5%",
+      "Final model": "Gradient boosting (XGBoost-style) + Platt",
+      "ROC-AUC (95% CI)": "0.803 (0.796-0.810)",
+      "Brier": "0.1796",
+      "Calibration slope": "1.01",
+      "Recall at screening": "80%"
+    }
+  ],
+  "findings": [
+    "Test calibration slopes (1 = perfect): 0.92 (heart), 1.12 (stroke), 1.01 (CVD).",
+    "Stroke: class weights / SMOTE did not improve ranking (logistic regression PR-AUC 0.185 none vs 0.188 SMOTE) but raised the mean predicted risk from 4.9% to 31.3%.",
+    "Screening thresholds catch 86% / 80% / 80% of test cases (heart / stroke / CVD).",
+    "Heart: same threshold gives women 71% recall vs men 92%, with equal calibration.",
+    "8 of 11 classic risk factors (age, BP, cholesterol, glucose) confirmed with adjusted odds ratios.",
+    "Heart model at a new hospital: ROC-AUC 0.75-0.89, but mean risk off by up to 32 points."
+  ]
+}
