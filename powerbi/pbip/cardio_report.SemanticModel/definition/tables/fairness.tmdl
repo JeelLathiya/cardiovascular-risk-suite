@@ -1,0 +1,78 @@
+table fairness
+
+	column dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset
+
+	column By
+		dataType: string
+		summarizeBy: none
+		sourceColumn: by
+
+	column Group
+		dataType: string
+		summarizeBy: none
+		sourceColumn: group
+
+	column Patients
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: patients
+
+	column Cases
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: cases
+
+	column 'Observed rate'
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: observed_rate
+
+	column 'Mean predicted'
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: mean_predicted
+
+	column 'ROC-AUC'
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: roc_auc
+
+	column Recall
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: recall
+
+	column Precision
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: precision
+
+	column 'False positive rate'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: false_positive_rate
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: source
+
+	partition fairness = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fairness.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"dataset", type text}, {"by", type text}, {"group", type text}, {"patients", Int64.Type}, {"cases", Int64.Type}, {"observed_rate", type number}, {"mean_predicted", type number}, {"roc_auc", type number}, {"recall", type number}, {"precision", type number}, {"false_positive_rate", type number}, {"source", type text}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"by", "By"}, {"group", "Group"}, {"patients", "Patients"}, {"cases", "Cases"}, {"observed_rate", "Observed rate"}, {"mean_predicted", "Mean predicted"}, {"roc_auc", "ROC-AUC"}, {"recall", "Recall"}, {"precision", "Precision"}, {"false_positive_rate", "False positive rate"}, {"source", "Source"}})
+				in
+				    Renamed

@@ -1,0 +1,32 @@
+table reasons
+
+	column Patient
+		dataType: string
+		summarizeBy: none
+		sourceColumn: patient_id
+
+	column rank
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: rank
+
+	column Feature
+		dataType: string
+		summarizeBy: none
+		sourceColumn: feature
+
+	column shap
+		dataType: double
+		summarizeBy: none
+		sourceColumn: shap
+
+	partition reasons = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "reasons.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"patient_id", type text}, {"rank", Int64.Type}, {"feature", type text}, {"shap", type number}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"patient_id", "Patient"}, {"feature", "Feature"}})
+				in
+				    Renamed

@@ -1,0 +1,16 @@
+dataset,metric,value,ci_low,ci_high
+heart,ROC-AUC,0.865,0.8131,0.916
+heart,PR-AUC,0.887,0.8188,0.9375
+heart,Brier score,0.1474,0.1162,0.1786
+heart,Calibration slope,0.918,,
+heart,ECE,0.0504,,
+stroke,ROC-AUC,0.8387,0.7804,0.8954
+stroke,PR-AUC,0.2573,0.1728,0.3691
+stroke,Brier score,0.0411,0.0315,0.0512
+stroke,Calibration slope,1.115,,
+stroke,ECE,0.0188,,
+cardio,ROC-AUC,0.803,0.7957,0.8104
+cardio,PR-AUC,0.7827,0.771,0.7942
+cardio,Brier score,0.1796,0.1762,0.183
+cardio,Calibration slope,1.012,,
+cardio,ECE,0.0078,,

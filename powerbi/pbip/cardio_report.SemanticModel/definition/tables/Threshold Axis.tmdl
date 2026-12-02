@@ -1,0 +1,12 @@
+table 'Threshold Axis'
+
+	column 'Threshold axis %'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Threshold axis %]
+
+	partition 'Threshold Axis' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 1, 99, 1 ), "Threshold axis %", [Value] )

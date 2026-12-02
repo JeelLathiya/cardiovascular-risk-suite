@@ -1,0 +1,76 @@
+dataset,feature,feature_order,group,patients,disease_rate,ci_low,ci_high
+heart,Sex,1,F,193,0.2591,0.2024,0.3252
+heart,Sex,1,M,725,0.6317,0.596,0.6661
+heart,Chest pain type,2,ASY,496,0.7903,0.7523,0.8238
+heart,Chest pain type,2,ATA,173,0.1387,0.095,0.1981
+heart,Chest pain type,2,NAP,203,0.3547,0.2921,0.4226
+heart,Chest pain type,2,TA,46,0.4348,0.3021,0.5775
+heart,Fasting sugar > 120,3,0,690,0.4899,0.4527,0.5271
+heart,Fasting sugar > 120,3,1,138,0.6812,0.5994,0.7531
+heart,Exercise angina,4,N,527,0.3643,0.3244,0.4063
+heart,Exercise angina,4,Y,336,0.8363,0.793,0.872
+heart,ST slope,5,Down,63,0.7778,0.6609,0.8627
+heart,ST slope,5,Flat,345,0.771,0.7238,0.8122
+heart,ST slope,5,Up,203,0.3842,0.3201,0.4527
+heart,age_group,6,50-59,374,0.5668,0.5162,0.6161
+heart,age_group,6,60+,253,0.7312,0.6734,0.7821
+heart,age_group,6,<50,291,0.3814,0.3275,0.4385
+heart,bp_category,7,Elevated,211,0.4929,0.4262,0.5599
+heart,bp_category,7,Missing,60,0.6667,0.5406,0.7727
+heart,bp_category,7,Normal,160,0.5438,0.4665,0.619
+heart,bp_category,7,Stage 1,177,0.4859,0.4133,0.559
+heart,bp_category,7,Stage 2,310,0.6161,0.5609,0.6685
+heart,chol_category,8,Borderline,230,0.4609,0.3976,0.5254
+heart,chol_category,8,Desirable,128,0.375,0.2959,0.4614
+heart,chol_category,8,High,359,0.532,0.4804,0.583
+heart,chol_category,8,Missing,201,0.8109,0.7512,0.8591
+stroke,Sex,1,Female,2994,0.0471,0.0401,0.0553
+stroke,Sex,1,Male,2115,0.0511,0.0425,0.0613
+stroke,Hypertension,2,0,4611,0.0397,0.0344,0.0457
+stroke,Hypertension,2,1,498,0.1325,0.1055,0.1651
+stroke,Heart disease,3,0,4833,0.0418,0.0365,0.0478
+stroke,Heart disease,3,1,276,0.1703,0.1305,0.2191
+stroke,Ever married,4,No,1756,0.0165,0.0115,0.0236
+stroke,Ever married,4,Yes,3353,0.0656,0.0577,0.0745
+stroke,Work type,5,Govt_job,657,0.0502,0.036,0.0697
+stroke,Work type,5,Never_worked,22,0.0,0.0,0.1487
+stroke,Work type,5,Private,2924,0.051,0.0436,0.0595
+stroke,Work type,5,Self-employed,819,0.0794,0.0628,0.0999
+stroke,Work type,5,children,687,0.0029,0.0008,0.0106
+stroke,Residence,6,Rural,2513,0.0454,0.0379,0.0542
+stroke,Residence,6,Urban,2596,0.052,0.0441,0.0612
+stroke,Smoking status,7,Unknown,1544,0.0304,0.023,0.0402
+stroke,Smoking status,7,formerly smoked,884,0.0792,0.0632,0.0989
+stroke,Smoking status,7,never smoked,1892,0.0476,0.0389,0.0581
+stroke,Smoking status,7,smokes,789,0.0532,0.0396,0.0712
+stroke,age_group,8,40-59,1564,0.0384,0.0299,0.0491
+stroke,age_group,8,60+,1376,0.1315,0.1147,0.1504
+stroke,age_group,8,<40,2169,0.0037,0.0019,0.0073
+stroke,glucose_category,9,140-199,386,0.0959,0.0703,0.1293
+stroke,glucose_category,9,200+,434,0.129,0.1007,0.1639
+stroke,glucose_category,9,<140,4289,0.0364,0.0312,0.0424
+cardio,Sex,1,F,44642,0.4923,0.4876,0.4969
+cardio,Sex,1,M,23900,0.4996,0.4933,0.506
+cardio,Cholesterol level,2,1,51389,0.4355,0.4312,0.4398
+cardio,Cholesterol level,2,2,9292,0.5965,0.5865,0.6065
+cardio,Cholesterol level,2,3,7861,0.7624,0.7528,0.7717
+cardio,Glucose level,3,1,58271,0.4757,0.4717,0.4798
+cardio,Glucose level,3,2,5061,0.5886,0.575,0.6021
+cardio,Glucose level,3,3,5210,0.6175,0.6042,0.6306
+cardio,Smokes,4,0,62508,0.4974,0.4935,0.5013
+cardio,Smokes,4,1,6034,0.4685,0.4559,0.4811
+cardio,Alcohol,5,0,64882,0.4959,0.492,0.4997
+cardio,Alcohol,5,1,3660,0.4768,0.4606,0.493
+cardio,Physically active,6,0,13474,0.5328,0.5244,0.5412
+cardio,Physically active,6,1,55068,0.4855,0.4814,0.4897
+cardio,age_group,7,50-59,34797,0.5135,0.5082,0.5187
+cardio,age_group,7,60+,12492,0.6674,0.6591,0.6756
+cardio,age_group,7,<50,21253,0.3629,0.3564,0.3694
+cardio,bp_category,8,Elevated,3102,0.3233,0.3071,0.34
+cardio,bp_category,8,Normal,9532,0.2214,0.2131,0.2298
+cardio,bp_category,8,Stage 1,32389,0.3846,0.3793,0.3899
+cardio,bp_category,8,Stage 2,23519,0.7801,0.7748,0.7854
+cardio,bmi_category,9,Normal,25406,0.398,0.392,0.404
+cardio,bmi_category,9,Obese,17894,0.6254,0.6183,0.6325
+cardio,bmi_category,9,Overweight,24617,0.5056,0.4993,0.5118
+cardio,bmi_category,9,Underweight,625,0.2704,0.2371,0.3065

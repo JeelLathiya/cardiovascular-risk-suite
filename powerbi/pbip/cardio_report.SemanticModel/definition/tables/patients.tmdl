@@ -1,0 +1,57 @@
+table patients
+
+	column dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset
+
+	column Patient
+		dataType: string
+		summarizeBy: none
+		sourceColumn: patient_id
+
+	column Risk
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: risk
+
+	column had_disease
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: had_disease
+
+	column Sex
+		dataType: string
+		summarizeBy: none
+		sourceColumn: sex
+
+	column 'Age group'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: age_group
+
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category
+
+	column 'Risk band' = FLOOR ( patients[Risk], 0.05 )
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+
+	column 'Had disease' = IF ( patients[had_disease] = 1, "Yes", "No" )
+		dataType: string
+		summarizeBy: none
+
+	partition patients = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "patients.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"dataset", type text}, {"patient_id", type text}, {"risk", type number}, {"had_disease", Int64.Type}, {"sex", type text}, {"age_group", type text}, {"category", type text}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"patient_id", "Patient"}, {"risk", "Risk"}, {"sex", "Sex"}, {"age_group", "Age group"}, {"category", "Category"}})
+				in
+				    Renamed

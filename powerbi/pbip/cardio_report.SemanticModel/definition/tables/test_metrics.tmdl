@@ -1,0 +1,40 @@
+table test_metrics
+
+	column dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset
+
+	column Metric
+		dataType: string
+		summarizeBy: none
+		sourceColumn: metric
+
+	column 'Test value'
+		dataType: double
+		formatString: 0.000
+		summarizeBy: none
+		sourceColumn: value
+
+	column '95% CI low'
+		dataType: double
+		formatString: 0.000
+		summarizeBy: none
+		sourceColumn: ci_low
+
+	column '95% CI high'
+		dataType: double
+		formatString: 0.000
+		summarizeBy: none
+		sourceColumn: ci_high
+
+	partition test_metrics = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "test_metrics.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"dataset", type text}, {"metric", type text}, {"value", type number}, {"ci_low", type number}, {"ci_high", type number}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"metric", "Metric"}, {"value", "Test value"}, {"ci_low", "95% CI low"}, {"ci_high", "95% CI high"}})
+				in
+				    Renamed

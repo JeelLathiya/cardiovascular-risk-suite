@@ -1,0 +1,21 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+ref table datasets
+ref table patients
+ref table reasons
+ref table shap_importance
+ref table test_metrics
+ref table calibration
+ref table decision_curve
+ref table cv_results
+ref table disease_rates
+ref table fairness
+ref table Threshold
+ref table 'Threshold Axis'
+ref table 'Key Measures'

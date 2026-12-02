@@ -1,0 +1,201 @@
+{
+  "name": "Cardio risk - dark green",
+  "dataColors": [
+    "#A3E635",
+    "#4ADE80",
+    "#2F855A",
+    "#22C55E",
+    "#86EFAC",
+    "#C9E4D3",
+    "#5F7F6C",
+    "#ECFDF5"
+  ],
+  "background": "#07130E",
+  "foreground": "#ECFDF5",
+  "tableAccent": "#A3E635",
+  "good": "#2F855A",
+  "neutral": "#22C55E",
+  "bad": "#86EFAC",
+  "maximum": "#86EFAC",
+  "center": "#12291F",
+  "minimum": "#2F855A",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 13,
+      "color": "#ECFDF5"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#C9E4D3"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 26,
+      "color": "#ECFDF5"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#ECFDF5"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#0D1F17"
+              }
+            },
+            "transparency": 18
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#1D3A2C"
+              }
+            },
+            "radius": 12
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "padding": [
+          {
+            "top": 12,
+            "bottom": 10,
+            "left": 14,
+            "right": 14
+          }
+        ],
+        "title": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#ECFDF5"
+              }
+            },
+            "fontSize": 13
+          }
+        ],
+        "visualTooltip": [
+          {
+            "background": {
+              "solid": {
+                "color": "#12291F"
+              }
+            },
+            "titleFontColor": {
+              "solid": {
+                "color": "#86A894"
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": "#ECFDF5"
+              }
+            }
+          }
+        ],
+        "visualHeader": [
+          {
+            "background": {
+              "solid": {
+                "color": "#0D1F17"
+              }
+            },
+            "foreground": {
+              "solid": {
+                "color": "#86A894"
+              }
+            },
+            "border": {
+              "solid": {
+                "color": "#1D3A2C"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#07130E"
+              }
+            }
+          }
+        ],
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#07130E"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#ECFDF5"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#0D1F17"
+              }
+            }
+          }
+        ],
+        "header": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#ECFDF5"
+              }
+            }
+          }
+        ],
+        "selection": [
+          {
+            "selectedBackground": {
+              "solid": {
+                "color": "#ECFDF5"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "firstLevelElements": "#ECFDF5",
+  "foregroundNeutralSecondary": "#86A894",
+  "secondLevelElements": "#86A894",
+  "backgroundLight": "#12291F",
+  "thirdLevelElements": "#1D3A2C",
+  "foregroundNeutralTertiary": "#5F7F6C",
+  "fourthLevelElements": "#5F7F6C",
+  "backgroundNeutral": "#1D3A2C",
+  "secondaryBackground": "#12291F"
+}

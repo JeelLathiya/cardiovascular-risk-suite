@@ -1,0 +1,27 @@
+table shap_importance
+
+	column dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset
+
+	column Feature
+		dataType: string
+		summarizeBy: none
+		sourceColumn: feature
+
+	column mean_abs_shap
+		dataType: double
+		summarizeBy: none
+		sourceColumn: mean_abs_shap
+
+	partition shap_importance = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "shap_importance.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"dataset", type text}, {"feature", type text}, {"mean_abs_shap", type number}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"feature", "Feature"}})
+				in
+				    Renamed

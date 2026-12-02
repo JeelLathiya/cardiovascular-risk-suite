@@ -1,0 +1,47 @@
+table calibration
+
+	column dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset
+
+	column 'Risk group'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: bin
+
+	column predicted
+		dataType: double
+		summarizeBy: none
+		sourceColumn: predicted
+
+	column observed
+		dataType: double
+		summarizeBy: none
+		sourceColumn: observed
+
+	column ci_low
+		dataType: double
+		summarizeBy: none
+		sourceColumn: ci_low
+
+	column ci_high
+		dataType: double
+		summarizeBy: none
+		sourceColumn: ci_high
+
+	column patients
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: patients
+
+	partition calibration = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "calibration.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"dataset", type text}, {"bin", Int64.Type}, {"predicted", type number}, {"observed", type number}, {"ci_low", type number}, {"ci_high", type number}, {"patients", Int64.Type}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"bin", "Risk group"}})
+				in
+				    Renamed

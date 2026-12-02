@@ -1,0 +1,32 @@
+table decision_curve
+
+	column dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset
+
+	column 'Threshold %'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: threshold_pct
+
+	column model
+		dataType: double
+		summarizeBy: none
+		sourceColumn: model
+
+	column treat_all
+		dataType: double
+		summarizeBy: none
+		sourceColumn: treat_all
+
+	partition decision_curve = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "decision_curve.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"dataset", type text}, {"threshold_pct", Int64.Type}, {"model", type number}, {"treat_all", type number}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"threshold_pct", "Threshold %"}})
+				in
+				    Renamed

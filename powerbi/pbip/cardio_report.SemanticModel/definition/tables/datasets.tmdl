@@ -1,0 +1,66 @@
+table datasets
+
+	column dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset
+
+	column name
+		dataType: string
+		sortByColumn: order
+		summarizeBy: none
+		sourceColumn: name
+
+	column model
+		dataType: string
+		summarizeBy: none
+		sourceColumn: model
+
+	column calibration
+		dataType: string
+		summarizeBy: none
+		sourceColumn: calibration
+
+	column train_patients
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: train_patients
+
+	column test_patients
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: test_patients
+
+	column prevalence
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: prevalence
+
+	column screening_threshold
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: screening_threshold
+
+	column rule_in_threshold
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: rule_in_threshold
+
+	column order
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: order
+
+	partition datasets = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "datasets.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"dataset", type text}, {"name", type text}, {"model", type text}, {"calibration", type text}, {"train_patients", Int64.Type}, {"test_patients", Int64.Type}, {"prevalence", type number}, {"screening_threshold", type number}, {"rule_in_threshold", type number}, {"order", Int64.Type}}, "en-US"),
+				    Renamed = Typed
+				in
+				    Renamed

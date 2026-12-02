@@ -1,0 +1,35 @@
+dataset,feature,mean_abs_shap
+heart,Age,0.2929
+heart,Resting BP,0.0311
+heart,Cholesterol,0.1483
+heart,Max heart rate,0.172
+heart,ST depression,0.5097
+heart,Max HR % of 220-age,0.1231
+heart,Fasting sugar > 120,0.0245
+heart,Sex,0.4768
+heart,Chest pain type,0.7942
+heart,Exercise angina,0.3169
+heart,ST slope,0.1725
+stroke,Age,1.0908
+stroke,Avg glucose,0.1468
+stroke,Hypertension,0.1009
+stroke,Heart disease,0.0256
+stroke,Sex,0.0135
+stroke,Ever married,0.0292
+stroke,Work type,0.043
+stroke,Residence,0.0473
+stroke,Smoking status,0.0742
+cardio,Age,0.2704
+cardio,Height,0.0098
+cardio,Weight,0.0479
+cardio,BMI,0.0582
+cardio,Systolic BP,0.7076
+cardio,Diastolic BP,0.007
+cardio,Pulse pressure,0.0171
+cardio,Mean arterial pressure,0.1963
+cardio,Cholesterol level,0.2143
+cardio,Glucose level,0.0279
+cardio,Smokes,0.0229
+cardio,Alcohol,0.0122
+cardio,Physically active,0.0564
+cardio,Sex,0.0077

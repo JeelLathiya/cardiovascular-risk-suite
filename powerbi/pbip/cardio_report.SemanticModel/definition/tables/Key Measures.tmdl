@@ -1,0 +1,220 @@
+table 'Key Measures'
+
+	measure 'Threshold Used' =
+			IF (
+			    HASONEVALUE ( 'Threshold'[Threshold %] ),
+			    SELECTEDVALUE ( 'Threshold'[Threshold %] ) / 100,
+			    MAX ( datasets[screening_threshold] )
+			)
+		formatString: 0.0%
+
+	measure 'Threshold Source' = IF ( HASONEVALUE ( 'Threshold'[Threshold %] ), "your threshold", "screening threshold (from training data)" )
+
+	measure Patients = COUNTROWS ( patients )
+		formatString: #,0
+
+	measure Cases = CALCULATE ( COUNTROWS ( patients ), patients[had_disease] = 1 ) + 0
+		formatString: #,0
+
+	measure Healthy = [Patients] - [Cases]
+		formatString: #,0
+
+	measure Prevalence = DIVIDE ( [Cases], [Patients] )
+		formatString: 0.0%
+
+	measure Flagged =
+			VAR t = [Threshold Used]
+			RETURN COUNTROWS ( FILTER ( patients, patients[Risk] >= t ) ) + 0
+		formatString: #,0
+
+	measure Caught =
+			VAR t = [Threshold Used]
+			RETURN COUNTROWS ( FILTER ( patients, patients[Risk] >= t && patients[had_disease] = 1 ) ) + 0
+		formatString: #,0
+
+	measure Missed = [Cases] - [Caught]
+		formatString: #,0
+
+	measure 'False Alarms' = [Flagged] - [Caught]
+		formatString: #,0
+
+	measure 'Correctly Cleared' = [Healthy] - [False Alarms]
+		formatString: #,0
+
+	measure Recall = DIVIDE ( [Caught], [Cases] )
+		formatString: 0.0%
+
+	measure Specificity = DIVIDE ( [Correctly Cleared], [Healthy] )
+		formatString: 0.0%
+
+	measure Precision = DIVIDE ( [Caught], [Flagged] )
+		formatString: 0.0%
+
+	measure 'Flagged %' = DIVIDE ( [Flagged], [Patients] )
+		formatString: 0.0%
+
+	measure 'Flagged per Case Found' = DIVIDE ( [Flagged], [Caught] )
+		formatString: 0.0
+
+	measure 'Recall At' =
+			VAR t = SELECTEDVALUE ( 'Threshold Axis'[Threshold axis %] ) / 100
+			VAR caught = COUNTROWS ( FILTER ( patients, patients[Risk] >= t && patients[had_disease] = 1 ) ) + 0
+			RETURN DIVIDE ( caught, [Cases] )
+		formatString: 0%
+
+	measure 'Specificity At' =
+			VAR t = SELECTEDVALUE ( 'Threshold Axis'[Threshold axis %] ) / 100
+			VAR alarms = COUNTROWS ( FILTER ( patients, patients[Risk] >= t && patients[had_disease] = 0 ) ) + 0
+			RETURN DIVIDE ( [Healthy] - alarms, [Healthy] )
+		formatString: 0%
+
+	measure 'Precision At' =
+			VAR t = SELECTEDVALUE ( 'Threshold Axis'[Threshold axis %] ) / 100
+			VAR flagged = COUNTROWS ( FILTER ( patients, patients[Risk] >= t ) ) + 0
+			VAR caught = COUNTROWS ( FILTER ( patients, patients[Risk] >= t && patients[had_disease] = 1 ) ) + 0
+			RETURN DIVIDE ( caught, flagged )
+		formatString: 0%
+
+	measure 'Recall At Screening' =
+			VAR t = MAX ( datasets[screening_threshold] )
+			RETURN DIVIDE ( COUNTROWS ( FILTER ( patients, patients[Risk] >= t && patients[had_disease] = 1 ) ) + 0, [Cases] )
+		formatString: 0.0%
+
+	measure 'Low Risk' = CALCULATE ( COUNTROWS ( patients ), patients[Category] = "low" ) + 0
+		formatString: #,0
+
+	measure 'Medium Risk' = CALCULATE ( COUNTROWS ( patients ), patients[Category] = "medium" ) + 0
+		formatString: #,0
+
+	measure 'High Risk' = CALCULATE ( COUNTROWS ( patients ), patients[Category] = "high" ) + 0
+		formatString: #,0
+
+	measure 'Disease In High' = DIVIDE ( CALCULATE ( [Cases], patients[Category] = "high" ), [High Risk] )
+		formatString: 0%
+
+	measure 'Disease In Low' = DIVIDE ( CALCULATE ( [Cases], patients[Category] = "low" ), [Low Risk] )
+		formatString: 0%
+
+	measure Result =
+			VAR t = [Threshold Used]
+			VAR p = MAX ( patients[Risk] )
+			VAR y = MAX ( patients[had_disease] )
+			RETURN
+			    IF (
+			        HASONEVALUE ( patients[Patient] ),
+			        SWITCH ( TRUE (), p >= t && y = 1, "Caught", p >= t, "False alarm", y = 1, "Missed", "Correctly cleared" )
+			    )
+
+	measure 'Result Colour' = SWITCH ( [Result], "Caught", "#173B27", "Missed", "#2B2E1C", "False alarm", "#12302A", "#0F2219" )
+
+	measure 'Main Reason' =
+			VAR f = CALCULATE ( MAX ( reasons[Feature] ), reasons[rank] = 1 )
+			VAR v = CALCULATE ( MAX ( reasons[shap] ), reasons[rank] = 1 )
+			RETURN IF ( NOT ISBLANK ( f ), f & IF ( v > 0, " (raises risk)", " (lowers risk)" ) )
+
+	measure 'Reason Patient' =
+			IF (
+			    HASONEVALUE ( patients[Patient] ),
+			    VALUES ( patients[Patient] ),
+			    MAXX ( TOPN ( 1, patients, patients[Risk], DESC, patients[Patient], ASC ), patients[Patient] )
+			)
+
+	measure 'Reason Impact' =
+			VAR pid = [Reason Patient]
+			RETURN CALCULATE ( SUM ( reasons[shap] ), reasons[Patient] = pid )
+		formatString: +0.00;-0.00
+
+	measure 'Reason Title' =
+			VAR pid = [Reason Patient]
+			RETURN IF (
+			    HASONEVALUE ( patients[Patient] ),
+			    "Why " & pid & " got this risk (top 5 SHAP reasons)",
+			    "Why " & pid & ", the riskiest patient, got this risk (top 5 SHAP reasons)"
+			)
+
+	measure 'Reason Colour' = IF ( [Reason Impact] > 0, "#86EFAC", "#2F855A" )
+
+	measure 'Mean |SHAP|' = SUM ( shap_importance[mean_abs_shap] )
+		formatString: 0.00
+
+	measure 'Driver Colour' =
+			VAR r = RANKX ( ALL ( shap_importance[Feature] ), [Mean |SHAP|], , DESC )
+			RETURN IF ( r <= 3, "#86EFAC", "#A3E635" )
+
+	measure 'Group Disease Rate' = AVERAGE ( disease_rates[Disease rate] )
+		formatString: 0%
+
+	measure 'Average Rate' = MAX ( datasets[prevalence] )
+		formatString: 0.0%
+
+	measure 'Rate Colour' =
+			VAR r = [Group Disease Rate]
+			VAR baseline = [Average Rate]
+			RETURN SWITCH ( TRUE (), r >= baseline * 1.25, "#86EFAC", r <= baseline * 0.75, "#2F855A", "#22C55E" )
+
+	measure 'Feature Title' = SELECTEDVALUE ( disease_rates[Feature] ) & ": disease rate by group (all patients)"
+
+	measure 'Test ROC-AUC' = CALCULATE ( MAX ( test_metrics[Test value] ), test_metrics[Metric] = "ROC-AUC" )
+		formatString: 0.000
+
+	measure 'Test Brier' = CALCULATE ( MAX ( test_metrics[Test value] ), test_metrics[Metric] = "Brier score" )
+		formatString: 0.000
+
+	measure 'Calibration Slope' = CALCULATE ( MAX ( test_metrics[Test value] ), test_metrics[Metric] = "Calibration slope" )
+		formatString: 0.00
+
+	measure 'Model Info' = MAX ( datasets[model] ) & "  ·  calibration: " & MAX ( datasets[calibration] )
+
+	measure Predicted = AVERAGE ( calibration[predicted] )
+		formatString: 0%
+
+	measure Observed = AVERAGE ( calibration[observed] )
+		formatString: 0%
+
+	measure 'Net Benefit Model' = AVERAGE ( decision_curve[model] )
+		formatString: 0.000
+
+	measure 'Net Benefit Treat All' = AVERAGE ( decision_curve[treat_all] )
+		formatString: 0.000
+
+	measure 'Net Benefit Treat None' = IF ( NOT ISEMPTY ( decision_curve ), 0 )
+		formatString: 0.000
+
+	measure 'CV Brier' = AVERAGE ( cv_results[brier_mean] )
+		formatString: 0.0000
+
+	measure 'CV ROC-AUC' = AVERAGE ( cv_results[roc_auc_mean] )
+		formatString: 0.000
+
+	measure 'CV PR-AUC' = AVERAGE ( cv_results[pr_auc_mean] )
+		formatString: 0.000
+
+	measure 'Group Recall' = AVERAGE ( fairness[Recall] )
+		formatString: 0%
+
+	measure 'Group False Positive Rate' = AVERAGE ( fairness[False positive rate] )
+		formatString: 0%
+
+	measure 'Group Observed' = AVERAGE ( fairness[Observed rate] )
+		formatString: 0.0%
+
+	measure 'Group Predicted' = AVERAGE ( fairness[Mean predicted] )
+		formatString: 0.0%
+
+	measure 'Fairness Source' = "Groups from: " & MAX ( fairness[Source] ) & ", screening threshold"
+
+	measure Zero = 0
+		formatString: 0%
+
+	measure One = 1
+		formatString: 0%
+
+	column x
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: x
+
+	partition 'Key Measures' = m
+		mode: import
+		source = #table(type table [x = text], {})

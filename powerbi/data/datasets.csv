@@ -1,0 +1,4 @@
+dataset,name,model,calibration,train_patients,test_patients,prevalence,screening_threshold,rule_in_threshold,order
+heart,Heart disease,Logistic regression,not needed,734,184,0.5534,0.4033,0.7617,1
+stroke,Stroke,Logistic regression,not needed,4087,1022,0.0487,0.056,0.1236,2
+cardio,CVD,Gradient boosting (XGBoost-style),Platt (sigmoid),54833,13709,0.4948,0.3746,0.7317,3

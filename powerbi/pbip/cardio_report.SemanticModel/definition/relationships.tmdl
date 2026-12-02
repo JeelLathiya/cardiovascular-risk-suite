@@ -1,0 +1,35 @@
+relationship r1
+	fromColumn: patients.dataset
+	toColumn: datasets.dataset
+
+relationship r2
+	fromColumn: shap_importance.dataset
+	toColumn: datasets.dataset
+
+relationship r3
+	fromColumn: test_metrics.dataset
+	toColumn: datasets.dataset
+
+relationship r4
+	fromColumn: calibration.dataset
+	toColumn: datasets.dataset
+
+relationship r5
+	fromColumn: decision_curve.dataset
+	toColumn: datasets.dataset
+
+relationship r6
+	fromColumn: cv_results.dataset
+	toColumn: datasets.dataset
+
+relationship r7
+	fromColumn: disease_rates.dataset
+	toColumn: datasets.dataset
+
+relationship r8
+	fromColumn: fairness.dataset
+	toColumn: datasets.dataset
+
+relationship r_reasons
+	fromColumn: reasons.Patient
+	toColumn: patients.Patient

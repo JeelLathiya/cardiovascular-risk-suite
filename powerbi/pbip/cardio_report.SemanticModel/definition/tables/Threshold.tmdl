@@ -1,0 +1,12 @@
+table 'Threshold'
+
+	column 'Threshold %'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Threshold %]
+
+	partition 'Threshold' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 1, 99, 1 ), "Threshold %", [Value] )
